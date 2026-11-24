@@ -1,5 +1,7 @@
 # Local Bus Schedule Planner (25)
 
+***Note: Switch to ``` assign1 ``` to see code for Assignment 1***
+
 A client-side inter-city bus schedule planner with trip search, sorting, a live timetable and saved bookings.
 
 **Course:** Web Engineering (5th Semester)
