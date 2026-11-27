@@ -1,5 +1,5 @@
 # Local Bus Schedule Planner (25)
-***Note: Switch to ``` assign2 ``` to see code for Assignment 2***
+***Note: Switch to ``` assign2 ``` branch to see code for Assignment 2***
 
 A client-side inter-city bus schedule planner with trip search, sorting, a live timetable and saved bookings.
 
