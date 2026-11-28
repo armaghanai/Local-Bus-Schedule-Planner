@@ -4,9 +4,11 @@ declare(strict_types=1);
 date_default_timezone_set('Asia/Karachi');
 
 // Session cookie hardening
+$https = !empty($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
 session_set_cookie_params([
     'httponly' => true,
     'samesite' => 'Lax',
+    'secure'   => $https,
 ]);
 session_start();
 

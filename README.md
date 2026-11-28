@@ -4,6 +4,7 @@
 
 A server-backed inter-city bus planner. Log in, search trips, book a bus for a named passenger, edit or cancel your bookings, and browse the full timetable. Assignment 2 adds a PHP back end, a database, a JSON API, sessions and CSRF protection to the Assignment 1 front end.
 
+**url:** 
 **Course:** Web Engineering (5th Semester)
 **Project Number:** 25
 **Author:** Armaghan Mahmood Shams
@@ -203,7 +204,7 @@ project/
 
 ## Testing
 
-Seven test cases (invalid input, successful update, unauthorized access, another user's booking, missing CSRF token, duplicate booking, invalid search input) with requests, expected results, actual results and screenshots are in [tests/TESTS.md](TESTS.md).
+Seven test cases (invalid input, successful update, unauthorized access, another user's booking, missing CSRF token, duplicate booking, invalid search input) with requests, expected results, actual results and screenshots are in [TESTS.md](TESTS.md).
 
 ---
 
@@ -216,6 +217,25 @@ Seven test cases (invalid input, successful update, unauthorized access, another
 - **AI Usage:** assitance is taken from Claude, but only for debugging and enhancement, the idea and skeleton remains original
 
 ## Deployment note
+
+**Live demo:** https://YOUR-SERVICE-NAME.onrender.com/login.php
+
+The app is deployed on [Render](https://render.com) as a Docker web service (free tier), built from the `Dockerfile` in this repository. On every start the container runs `php database/seed.php` to rebuild the database, then serves the `public/` folder with PHP's built-in web server.
+
+**Limitations of the free tier:**
+- The service spins down after 15 minutes without traffic. The first request afterwards can take around a minute while it restarts.
+- The filesystem is temporary. The SQLite database is rebuilt from the seed script on each restart, so bookings made on the live site are not kept and all users are logged out.
+- The demo accounts are public (see "Demo accounts"), so the live site is for demonstration only.
+
+**If the live site is unavailable**, run the app locally with the steps in "Setup and run". That is the primary way to run the project.
+
+**To deploy your own copy:**
+1. Push this repository to GitHub.
+2. On Render, choose **New**, then **Web Service**, and connect the repository.
+3. Set the runtime to **Docker**, choose the **Free** instance type, and create the service.
+4. When the build finishes, open `https://<your-service-name>.onrender.com/login.php`.
+
+The app needs PHP, so it cannot run on static hosts such as GitHub Pages. The session cookie is marked `Secure` automatically when the site is served over HTTPS.
 
 
 ## Privacy
