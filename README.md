@@ -203,7 +203,7 @@ project/
 
 ## Testing
 
-Seven test cases (invalid input, successful update, unauthorized access, another user's booking, missing CSRF token, duplicate booking, invalid search input) with requests, expected results, actual results and screenshots are in [tests/TESTS.md](tests/TESTS.md).
+Seven test cases (invalid input, successful update, unauthorized access, another user's booking, missing CSRF token, duplicate booking, invalid search input) with requests, expected results, actual results and screenshots are in [tests/TESTS.md](TESTS.md).
 
 ---
 
@@ -213,7 +213,7 @@ Seven test cases (invalid input, successful update, unauthorized access, another
 - **Images** (`bus.png`, `location.png`, `location_prem.png`, `map.jpeg`): *(add the source and licence of each image here)*.
 - **PHP and SQLite:** used through PHP's built-in PDO driver. No third-party libraries or frameworks are used.
 - **Timetable data:** invented sample data based on public timetables.
-- **AI Usage** assitance is taken from Claude, but only for debugging and enhancement, the idea and skeleton remains original
+- **AI Usage:** assitance is taken from Claude, but only for debugging and enhancement, the idea and skeleton remains original
 
 ## Deployment note
 
