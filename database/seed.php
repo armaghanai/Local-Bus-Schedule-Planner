@@ -1,5 +1,6 @@
 <?php
-// Run from the project root:  php database/seed.php
+//represents the initial hardcoded data that was in assign1 which was in script js
+
 date_default_timezone_set('Asia/Karachi');
 require __DIR__ . '/../config/db.php';   // gives $conn
 
@@ -81,6 +82,5 @@ try {
     exit(1);
 }
 
-// 6. Verify
 echo 'Users: ' . $conn->query('SELECT COUNT(*) FROM users')->fetchColumn() . PHP_EOL;
 echo 'Trips: ' . $conn->query('SELECT COUNT(*) FROM trips')->fetchColumn() . PHP_EOL;

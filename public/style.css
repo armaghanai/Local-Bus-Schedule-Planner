@@ -406,3 +406,13 @@ main > section { scroll-margin-top: 150px; }
   .header-top { flex-direction: column; align-items: center; text-align: center; gap: 8px; }
   .btn-logout { width: auto; margin-bottom: 0; }
 }
+
+/*Booking forms */
+.book-form, .edit-form { display: grid; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed #dcd8d2; }
+.book-form button, .edit-form button { margin: 0; }
+.edit-form label { margin: 4px 0 0; }
+.booked-note { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed #dcd8d2; font-weight: bold; color: #5b6073; }
+.booking-meta { margin: 10px 0 0; color: #1b1f3b; }
+.btn-edit { margin: 12px 8px 0 0; padding: 6px 14px; font-size: 0.9rem; background: white; color: #1b1f3b; border: 2px solid #1b1f3b; }
+.btn-edit:hover { background: #eef0fa; }
+.btn-cancel-edit { background: white; color: #ff6b4a; }
