@@ -37,6 +37,7 @@ $trips = [
     ['FM-18', 2, 'Murree',     'Lahore',     '23:45', 360,  '05:45', 1, 2500, 'Executive Plus'],
     ['FM-19', 3, 'Karachi',    'Rawalpindi', '09:00', 1260, '06:00', 1, 6600, 'Executive'],
     ['FM-20', 4, 'Rawalpindi', 'Multan',     '22:00', 480,  '06:00', 1, 2620, 'Executive'],
+    ['FM-21', 6, 'Rawalpindi', 'Sialkot',     '19:00', 480,  '23:00', 0, 3000, 'Executive Plus'],
 ];
 
 $conn->beginTransaction();
