@@ -4,10 +4,14 @@
 
 A server-backed inter-city bus planner. Log in, search trips, book a bus for a named passenger, edit or cancel your bookings, and browse the full timetable. Assignment 2 adds a PHP back end, a database, a JSON API, sessions and CSRF protection to the Assignment 1 front end.
 
-**url:** 
+**url:** https://local-bus-schedule-planner.onrender.com/
+
 **Course:** Web Engineering (5th Semester)
+
 **Project Number:** 25
+
 **Author:** Armaghan Mahmood Shams
+
 **Tech:** PHP 8.5 (PDO), SQLite, HTML5, CSS3, Vanilla JavaScript (Fetch, async/await)
 
 > Independent student project for educational purposes. It is not affiliated with Faisal Movers. All routes, times and fares are sample data.
@@ -220,7 +224,7 @@ Seven test cases (invalid input, successful update, unauthorized access, another
 
 ## Deployment note
 
-**Live demo:** https://YOUR-SERVICE-NAME.onrender.com/login.php
+**Live demo:** https://local-bus-schedule-planner.onrender.com/
 
 The app is deployed on [Render](https://render.com) as a Docker web service (free tier), built from the `Dockerfile` in this repository. On every start the container runs `php database/seed.php` to rebuild the database, then serves the `public/` folder with PHP's built-in web server.
 
