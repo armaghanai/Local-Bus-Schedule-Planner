@@ -96,13 +96,15 @@ These are fake accounts created only by the seed script. No real credentials are
 
 | Username | Password |
 | :--- | :--- |
-| alice | alice123 |
+| test | test123 (used for testing)|
 | bob | bob123 |
 | carol | carol123 |
 | dave | dave123 |
 | erin | erin123 |
 | frank | frank123 |
 | grace | grace123 |
+
+The first account is used in placeholder values for testing purposes
 
 Only password hashes (`password_hash()`) are stored in the database.
 

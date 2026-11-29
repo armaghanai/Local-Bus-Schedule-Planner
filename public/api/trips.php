@@ -6,7 +6,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     json_response(['error' => 'Method not allowed'], 405);
 }
 
-// --- City lists for the dropdowns: GET api/trips.php?meta=cities -------------
 if (($_GET['meta'] ?? '') === 'cities') {
     json_response([
         'origins'      => $conn->query('SELECT DISTINCT origin FROM trips ORDER BY origin')->fetchAll(PDO::FETCH_COLUMN),
@@ -14,7 +13,7 @@ if (($_GET['meta'] ?? '') === 'cities') {
     ]);
 }
 
-// --- Read and validate filters (server-side; browser checks are not enough) --
+// Read and validate filters (server-side; browser checks are not enough) 
 function query_param(string $key): string
 {
     $value = $_GET[$key] ?? '';

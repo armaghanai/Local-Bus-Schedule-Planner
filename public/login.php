@@ -86,13 +86,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
 
                 <label for="username">Username</label>
-                <input type="text" id="username" name="username" required maxlength="50"
+                <input type="text" id="username" name="username" placeholder = "test" required maxlength="50"
                        value="<?= e($_POST['username'] ?? '') ?>">
 
                 <label for="password">Password</label>
-                <input type="password" id="password" name="password" required>
+                <input type="password" id="password" name="password" placeholder = "test123" required>
 
                 <p><button type="submit">Log in</button></p>
+                <p>Use placeholder values to test</p>
             </form>
         </section>
     </main>

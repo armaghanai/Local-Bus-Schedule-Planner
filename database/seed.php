@@ -45,7 +45,7 @@ try {
     // 4. Users
     $stmt = $conn->prepare('INSERT INTO users (username, password_hash) VALUES (:u, :p)');
     $users = [
-        'alice' => 'alice123',
+        'test' => 'test123',
         'bob'   => 'bob123',
         'carol' => 'carol123',
         'dave'  => 'dave123',
