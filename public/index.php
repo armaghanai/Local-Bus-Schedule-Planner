@@ -1,8 +1,13 @@
+<?php
+require __DIR__ . '/../src/bootstrap.php';
+require_login();
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?= e($_SESSION['csrf']) ?>">
     <title>Faisal Movers Bus Planner</title>
     <link rel="stylesheet" href="style.css">
     <link rel="icon" href="img/bus.png">
@@ -10,15 +15,26 @@
 <body>
 
     <header>
-        <h2>Faisal Movers Bus Planner</h2>
-        <p>Find the right Faisal Movers bus for your trip.</p>
-        <nav aria-label="Main navigation">
-            <a href="#plan">Plan a Trip</a>
-            <a href="#bookings">My Bookings <span id="navBookingCount" class="nav-count" hidden>0</span></a>
-            <a href="#timetable">All Timetables</a>
-            <a href="#about">About</a>
-        </nav>
-    </header>
+        <div class="header-top">
+            <div class="brand">
+                <h2>Faisal Movers Bus Planner</h2>
+                <p>Find the right Faisal Movers bus for your trip.</p>
+            </div>
+
+            <form class="user-box" method="post" action="logout.php">
+                <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
+                <span class="user-name">Logged in as <strong><?= e($_SESSION['username']) ?></strong></span>
+                <button type="submit" class="btn-logout">Log out</button>
+            </form>
+        </div>
+
+    <nav aria-label="Main navigation">
+        <a href="#plan">Plan a Trip</a>
+        <a href="#bookings">My Bookings <span id="navBookingCount" class="nav-count" hidden>0</span></a>
+        <a href="#timetable">All Timetables</a>
+        <a href="#about">About</a>
+    </nav>
+</header>
 
     <main>
 

@@ -1,126 +1,250 @@
 # Local Bus Schedule Planner (25)
 ***Note: Switch to ``` assign2 ``` branch to see code for Assignment 2***
 
-A client-side inter-city bus schedule planner with trip search, sorting, a live timetable and saved bookings.
+***Note: Switch to the `assign1` branch to see the code for Assignment 1 (client-side version).***
+
+A server-backed inter-city bus planner. Log in, search trips, book a bus for a named passenger, edit or cancel your bookings, and browse the full timetable. Assignment 2 adds a PHP back end, a database, a JSON API, sessions and CSRF protection to the Assignment 1 front end.
+
+**url:** https://local-bus-schedule-planner.onrender.com/
 
 **Course:** Web Engineering (5th Semester)
 
-**Project Number** 25
+**Project Number:** 25
 
 **Author:** Armaghan Mahmood Shams
 
-**Tech:** HTML5, CSS3, Vanilla JavaScript (ES6+),
+**Tech:** PHP 8.5 (PDO), SQLite, HTML5, CSS3, Vanilla JavaScript (Fetch, async/await)
 
 > Independent student project for educational purposes. It is not affiliated with Faisal Movers. All routes, times and fares are sample data.
 
-For the problem statement, wireframes, WDLC stages and the client/server analysis, see [DESIGN_NOTE.md](DESIGN_NOTE.md).
+Test cases and results are in [TESTS.md](TESTS.md).
 
 ---
 
+## Assigned idea and rule
 
-### Home
+**Idea:** Local Bus Schedule Planner (project 25).
 
-| Desktop (1000px+) | Mobile (under 600px) |
+**Rule:** *(paste the exact wording of your assigned rule from the brief here)*
+
+How the app applies it:
+- A user can keep at most **5 active bookings**. The server rejects a sixth with a clear message.
+- A booking is for one specific bus on one specific date, and the same bus cannot be booked twice by the same user.
+- A bus that has already departed cannot be booked or edited, and departed bookings no longer appear in **My Bookings**.
+
+---
+
+## Screenshots
+
+
+| Login | Search results |
 | :---: | :---: |
-| ![Desktop home view](screenshots/desktop-home.png) | ![Mobile home view](screenshots/mobile-home.jpeg) |
-| *Capture: header, welcome banner with moving buses, planner form and route map.* | *Capture: stacked layout with full-width buttons and the contained bus animation.* |
+| ![Login page](screenshots/login.png) | ![Search results](screenshots/search-results.png) |
 
-### Searching
-
-| Search results | Validation error |
+| Booking form on a result card | My Bookings |
 | :---: | :---: |
-| ![Search results with bus cards](screenshots/search-results.png) | ![Form validation error](screenshots/validation-error.png) |
-| *Capture: a search such as Rawalpindi to Lahore, showing cards with the "Book this bus" checkbox and the map hidden.* | *Capture: the red message shown when origin and destination are the same.* |
+| ![Book a bus](screenshots/book-form.png) | ![My Bookings](screenshots/my-bookings.png) |
 
-### Bookings
-
-| Booking confirmed | Booking limit warning |
+| Editing a booking | Empty and error states |
 | :---: | :---: |
-| ![Booking confirmation message](screenshots/booking-confirmed.png) | ![Booking limit warning](screenshots/booking-limit-warning.png) |
-| *Capture: a ticked checkbox and the peach confirmation message.* | *Capture: the amber warning after trying to book a sixth bus.* |
+| ![Edit booking](screenshots/edit-bookings.png) | ![Empty state](screenshots/empty-state.png) |
 
-| My Bookings (with items) | My Bookings (empty) |
+| Desktop | Mobile |
 | :---: | :---: |
-| ![My Bookings with saved trips](screenshots/my-bookings.png) | ![My Bookings empty state](screenshots/my-bookings-empty.png) |
-| *Capture: several booking cards, each with a Delete booking button, and the "x of 5 bookings" summary.* | *Capture: the "You don't have any bookings" message.* |
+| ![Desktop home](screenshots/desktop-home.png) | ![Mobile home](screenshots/mobile-home.jpeg) |
 
-### Timetable
+ 
+![Timetable](screenshots/timetable.png)
+---
 
-![All Timetables table with city filter](screenshots/timetable.png)
+## Setup and run
 
-*Capture: the full timetable, ideally with the city filter in use.*
+### Requirements
+
+- **PHP 8.5** with these extensions enabled: `pdo_sqlite`, `sqlite3`, `mbstring`
+- No MySQL, Node.js or other packages are needed. The database is a single SQLite file.
+
+Check your PHP:
+
+```
+php -v
+php -m
+```
+
+`pdo_sqlite`, `sqlite3` and `mbstring` must appear in the list.
+
+**If an extension is missing (Windows):** find your `php.ini` with `php --ini`. If it says "Loaded Configuration File: (none)", copy `php.ini-development` to `php.ini` in the folder that contains `php.exe`. Then open `php.ini`, remove the `;` from these lines, save, and open a new terminal:
+
+```
+extension_dir = "ext"
+extension=pdo_sqlite
+extension=sqlite3
+extension=mbstring
+```
+
+### Run the app
+
+From the project root:
+
+```
+php database/seed.php
+php -S localhost:8000 -t public
+```
+
+1. `seed.php` creates `database/app.db`, builds the tables, and inserts 7 users and 20 trips. It prints `Users: 7` and `Trips: 20`. Run it again at any time to reset the data (trip dates are generated relative to today).
+2. The second command starts the server with `public/` as the web root. Keep it running.
+3. Open `http://localhost:8000/login.php` and log in.
+
+### Demo accounts
+
+These are fake accounts created only by the seed script. No real credentials are in this repository.
+
+| Username | Password |
+| :--- | :--- |
+| test | test123 (used for testing)|
+| bob | bob123 |
+| carol | carol123 |
+| dave | dave123 |
+| erin | erin123 |
+| frank | frank123 |
+| grace | grace123 |
+
+The first account is used in placeholder values for testing purposes
+
+Only password hashes (`password_hash()`) are stored in the database.
 
 ---
 
 ## Features
 
-**Trip search**
-- Choose origin and destination, then optionally narrow by date, earliest departure time, maximum fare and bus type (Standard, Executive, Executive Plus).
-- Sort results by earliest departure, lowest fare or shortest trip.
-- Validation with clear messages for a missing city, identical origin and destination, or a negative fare.
-- Results update live when sort, fare or bus type changes after a first search.
+**Accounts and sessions**
+- Login and logout with PHP sessions. The session ID is regenerated on login.
+- Every page and API endpoint requires a login. API calls without one return `401`.
 
-**Bookings**
-- Tick **Book this bus** on any result card to save it.
-- Up to **5 bookings** can be saved. Trying to add a sixth shows a warning and leaves the checkbox unticked.
-- The **My Bookings** section lists saved trips, shows how many of the 5 are used, and lets you delete any booking.
-- With no bookings, it shows a "You don't have any bookings" message.
-- A count badge on the **My Bookings** navigation link shows how many trips are saved.
-- Bookings persist across page reloads using `localStorage`.
+**Trip search**
+- Choose origin and destination, then optionally narrow by date, earliest departure, maximum fare and bus type.
+- Sort by earliest departure, lowest fare or shortest trip. The sort choice is remembered in `localStorage` (the only thing stored in the browser, and it is not sensitive).
+- Results load with Fetch and `async/await`, with **loading, success, empty and error** states and no page reload.
+
+**Bookings (full CRUD)**
+- **Create:** enter a passenger name and number of seats (1 to 4) on a result card and book.
+- **Read:** My Bookings lists only your own bookings, with a count badge in the navigation.
+- **Update:** edit the passenger name and seats of an existing booking.
+- **Delete:** cancel a booking.
 
 **Interface**
-- Route map image shows by default, hides when results appear and returns on reset.
-- Moving three-bus animation in the welcome banner.
-- Responsive layout: two-column grid on laptops, stacked single column on phones, horizontally scrollable timetable.
-- Live timetable filter by city.
+- Route map background and moving bus animation on the login page and welcome banner.
+- Responsive layout, live timetable filter by city.
 
 ---
 
-## How Bookings Handle Dynamic Dates
+## JSON API
 
+All endpoints return JSON and need a logged-in session. Write requests also need the header `X-CSRF-Token`.
 
-- A booking saves a **snapshot of the whole trip**, including its date, not just the bus ID. A booking keeps showing the date it was made for.
-- A booking is identified by **bus ID + date**, so FM-02 today and FM-02 tomorrow are separate bookings.
-- Bookings whose departure time has passed are **removed automatically** on page load and when the tab is revisited.
-- Buses that have already left today show a disabled "Already departed" checkbox.
+| Method | Endpoint | Purpose | Main errors |
+| :--- | :--- | :--- | :--- |
+| GET | `/api/trips.php` | Timetable, filtered by `origin`, `destination`, `date`, `time`, `maxFare`, `busType`, `sort` | 401, 422 |
+| GET | `/api/trips.php?meta=cities` | City lists for the dropdowns | 401 |
+| GET | `/api/bookings.php` | Your active bookings | 401 |
+| POST | `/api/bookings.php` | Create a booking (`trip_id`, `passenger_name`, `seats`) | 401, 403, 404, 409, 422 |
+| PUT | `/api/bookings.php` | Update a booking (`id`, `passenger_name`, `seats`) | 401, 403, 404, 422 |
+| DELETE | `/api/bookings.php?id=N` | Delete a booking | 401, 403, 404 |
 
 ---
 
-## Project Structure
+## Security measures
+
+- **Prepared statements:** every query that includes user input uses PDO placeholders. The only dynamic SQL is `ORDER BY`, which is chosen from a fixed whitelist.
+- **Server-side validation:** names, seat counts, dates, times, fares, bus types and IDs are all checked on the server. Browser validation is only a convenience.
+- **Output encoding:** `htmlspecialchars()` in PHP and `escapeHTML()` in JavaScript (never raw values in `innerHTML`).
+- **Session ownership:** bookings are read, updated and deleted with `WHERE id = :id AND user_id = :uid`, so one user cannot touch another user's data (the API returns `404`).
+- **CSRF protection:** a per-session token is checked with `hash_equals()` on every login, logout, and write request.
+- **Session cookie:** `HttpOnly` and `SameSite=Lax`.
+- **Private files:** only `public/` is web-accessible. The database, config and bootstrap code sit outside it.
+- **Errors:** database errors are logged, not shown to users.
+
+---
+
+## Project structure
 
 ```
-bus-planner/
-├── index.html          Page structure (header, planner, results, bookings, timetable, footer)
-├── style.css           All styling, including responsive media queries
-├── script.js           Sample data, search, sorting, rendering and bookings logic
-├── img/                Media
-├── screenshots/        Images used in this README
+project/
 ├── README.md
-└── DESIGN_NOTE.md
+├── TESTS.md                test cases and expectations
+├── .gitignore
+├── config/
+│   └── db.php              PDO connection to SQLite
+├── database/
+│   ├── schema.sql          users, trips, bookings tables
+│   └── seed.php            creates tables, inserts 7 users and 20 trips
+├── src/
+│   └── bootstrap.php       session, CSRF, JSON and login helpers
+├── tests/                  test results and screenshots
+├── screenshots/
+└── public/                 web root
+    ├── index.php           main page (requires login)
+    ├── login.php
+    ├── logout.php
+    ├── script.js           Fetch calls, rendering, booking logic
+    ├── style.css
+    ├── api/
+    │   ├── trips.php
+    │   └── bookings.php
+    └── img/
 ```
 
-## Where Things Live in `script.js`
+`database/app.db` is generated by the seed script and is not committed.
 
-| Area | Main functions |
+## Where to find things (for changes)
+
+| To change... | Look in |
 | :--- | :--- |
-| Sample data | `getDynamicDate`, the `data` array (dataset at the top of the file) |
-| Search | `validate`, `runSearch`, `sortResults`, `renderResults` |
-| Timetable | `renderTimetableTable` and the filter listener in `init` |
-| Bookings | `readBookings`, `writeBookings`, `handleBookingChange`, `deleteBooking`, `renderBookings`, `refreshBookingsUI` |
-| Startup | `init` |
-
-To change routes, fares or times, edit the `data` array at the top of `script.js`.
+| Sample routes, fares, times | `database/seed.php` (the `$trips` array), then re-run the seed |
+| Booking limit or seat range | `MAX_BOOKINGS`, `MAX_SEATS` in `public/api/bookings.php` and `MAX_BOOKINGS` in `public/script.js` |
+| Passenger name rule | `validated_fields()` in `bookings.php` and `NAME_PATTERN` in `script.js` |
+| Search filters | `public/api/trips.php` (validation and query) and `runSearch()` in `script.js` |
+| Login and session behaviour | `public/login.php`, `src/bootstrap.php` |
+| Look and feel | `public/style.css` |
 
 ---
 
-## How to Run
+## Testing
 
-1. Download or clone the project folder.
-2. Open `index.html` in any modern browser (Chrome, Firefox, Edge or Safari).
-3. No build tools, Node.js or packages are needed.
+Seven test cases (invalid input, successful update, unauthorized access, another user's booking, missing CSRF token, duplicate booking, invalid search input) with requests, expected results, actual results and screenshots are in [TESTS.md](TESTS.md).
 
-Bookings are stored in the browser you use, so they will not appear in a different browser or on another device. Clearing site data removes them.
+---
 
-## Deployment
+## Credits and reused assets
 
-The project is static (HTML, CSS, JS and images), so it can be hosted on GitHub Pages, a university web server or Apache/Nginx without any changes.
+- **Font:** [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) via Google Fonts (SIL Open Font License).
+- **Images** (`bus.png`, `location.png`, `location_prem.png`, `map.jpeg`): *(add the source and licence of each image here)*.
+- **PHP and SQLite:** used through PHP's built-in PDO driver. No third-party libraries or frameworks are used.
+- **Timetable data:** invented sample data based on public timetables.
+- **AI Usage:** assitance is taken from Claude, but only for debugging and enhancement, the idea and skeleton remains original
+
+## Deployment note
+
+**Live demo:** https://local-bus-schedule-planner.onrender.com/
+
+The app is deployed on [Render](https://render.com) as a Docker web service (free tier), built from the `Dockerfile` in this repository. On every start the container runs `php database/seed.php` to rebuild the database, then serves the `public/` folder with PHP's built-in web server.
+
+**Limitations of the free tier:**
+- The service spins down after 15 minutes without traffic. The first request afterwards can take around a minute while it restarts.
+- The filesystem is temporary. The SQLite database is rebuilt from the seed script on each restart, so bookings made on the live site are not kept and all users are logged out.
+- The demo accounts are public (see "Demo accounts"), so the live site is for demonstration only.
+
+**If the live site is unavailable**, run the app locally with the steps in "Setup and run". That is the primary way to run the project.
+
+**To deploy your own copy:**
+1. Push this repository to GitHub.
+2. On Render, choose **New**, then **Web Service**, and connect the repository.
+3. Set the runtime to **Docker**, choose the **Free** instance type, and create the service.
+4. When the build finishes, open `https://<your-service-name>.onrender.com/login.php`.
+
+The app needs PHP, so it cannot run on static hosts such as GitHub Pages. The session cookie is marked `Secure` automatically when the site is served over HTTPS.
+
+
+## Privacy
+
+No credentials, API keys or private data are in this repository. The demo accounts are fake and exist only in the seed script. The generated database file is excluded by `.gitignore`.
