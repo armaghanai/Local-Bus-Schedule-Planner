@@ -4,7 +4,15 @@ database/*.sqlite
 
 # Local config / secrets (if you add any)
 .env
+server/.env
+client/.env
 config/*.local.php
+
+# Node & build artifacts
+node_modules/
+server/node_modules/
+client/node_modules/
+client/dist/
 
 # Editor and OS files
 .vscode/
@@ -14,3 +22,5 @@ Thumbs.db
 
 # Logs and temp files
 *.log
+
+ASSIGN3.md
