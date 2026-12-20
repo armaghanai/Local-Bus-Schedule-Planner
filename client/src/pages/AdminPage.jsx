@@ -209,11 +209,32 @@ export default function AdminPage() {
           <p style={{ color: 'var(--muted)' }}>Loading summary...</p>
         ) : (
           <>
-            <p style={{ marginTop: 0, color: 'var(--muted)', fontSize: '0.92rem' }}>
-              Total trips: <strong>{totals.totalTrips}</strong> | Booked seats:{' '}
-              <strong>{totals.totalBookedSeats}</strong> / {totals.totalCapacity} | Estimated
-              revenue: <strong>Rs. {(totals.totalRevenue || 0).toLocaleString()}</strong>
-            </p>
+            <div className="kpi-grid">
+              <div className="kpi-card">
+                <div className="kpi-label">Total Trips</div>
+                <div className="kpi-value">{totals.totalTrips || 0}</div>
+              </div>
+              <div className="kpi-card">
+                <div className="kpi-label">Booked Seats</div>
+                <div className="kpi-value">
+                  {totals.totalBookedSeats || 0} / {totals.totalCapacity || 0}
+                </div>
+              </div>
+              <div className="kpi-card">
+                <div className="kpi-label">Overall Occupancy</div>
+                <div className="kpi-value">
+                  {totals.totalCapacity
+                    ? `${Math.round((totals.totalBookedSeats / totals.totalCapacity) * 1000) / 10}%`
+                    : '0%'}
+                </div>
+              </div>
+              <div className="kpi-card">
+                <div className="kpi-label">Est. Revenue</div>
+                <div className="kpi-value">
+                  Rs. {(totals.totalRevenue || 0).toLocaleString()}
+                </div>
+              </div>
+            </div>
             <div className="table-wrap">
               <table>
                 <thead>

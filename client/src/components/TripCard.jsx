@@ -60,11 +60,12 @@ export default function TripCard({ trip, onBook }) {
             {trip.origin} → {trip.destination}
           </span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <span className="pill pill-class">{trip.busType}</span>
           <span className={`pill ${seatPillClass}`}>
             {soldOut ? 'Sold Out' : `${trip.remainingSeats} seats left`}
           </span>
-          <strong>Rs. {trip.fare.toLocaleString()}</strong>
+          <span className="trip-price">Rs. {trip.fare.toLocaleString()}</span>
         </div>
       </div>
 

@@ -34,98 +34,103 @@ export default function LoginPage() {
     }
   };
 
+  const fillDemo = (u, p) => {
+    setMode('login');
+    setUsername(u);
+    setPassword(p);
+    setError('');
+  };
+
   return (
     <div
-      className="login-backdrop"
+      className="login-shell"
       style={{
         backgroundImage:
-          'linear-gradient(rgba(27,31,59,0.72), rgba(27,31,59,0.72)), url(/img/map.jpeg)',
+          'linear-gradient(rgba(27,31,59,0.28), rgba(27,31,59,0.35)), url(/img/map.jpeg)',
       }}
     >
-      <div className="login-box">
-        <div>
-          <h1>Local Bus Schedule Planner</h1>
-          <p style={{ margin: 0, color: 'var(--muted)', fontSize: '0.92rem' }}>
-            {mode === 'login' ? 'Sign in to search and book trips.' : 'Create a passenger account.'}
-          </p>
-        </div>
+      <header className="login-header">
+        <h1>Local Bus Schedule Planner</h1>
+        <p>Log in to plan trips and manage your bookings.</p>
+      </header>
 
-        {error && <div className="alert alert-error">{error}</div>}
+      <main className="login-main">
+        <div className="login-box">
+          <h2 style={{ marginBottom: '4px' }}>
+            {mode === 'login' ? 'Login' : 'Create Account'}
+          </h2>
 
-        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '12px' }}>
-          <div className="field">
-            <label htmlFor="username">Username</label>
-            <input
-              id="username"
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              autoComplete="username"
-              placeholder="e.g. test"
-            />
-          </div>
+          {error && <div className="alert alert-error">{error}</div>}
 
-          <div className="field">
-            <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              placeholder="••••••••"
-            />
-          </div>
+          <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '12px' }}>
+            <div className="field">
+              <label htmlFor="username">Username</label>
+              <input
+                id="username"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+                autoComplete="username"
+                placeholder="test"
+              />
+            </div>
 
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
-            {submitting
-              ? 'Please wait...'
-              : mode === 'login'
-                ? 'Log In'
-                : 'Create Account'}
-          </button>
-        </form>
+            <div className="field">
+              <label htmlFor="password">Password</label>
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                placeholder="test123"
+              />
+            </div>
 
-        <div style={{ textAlign: 'center', fontSize: '0.9rem' }}>
-          {mode === 'login' ? (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              style={{ width: '100%' }}
-              onClick={() => {
-                setMode('register');
-                setError('');
-              }}
-            >
-              Need an account? Register
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              style={{ width: '100%' }}
-              onClick={() => {
-                setMode('login');
-                setError('');
-              }}
-            >
-              Already have an account? Log In
-            </button>
-          )}
-        </div>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
+              <button type="submit" className="btn btn-primary" disabled={submitting}>
+                {submitting
+                  ? 'Please wait...'
+                  : mode === 'login'
+                    ? 'Log in'
+                    : 'Register'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setMode(mode === 'login' ? 'register' : 'login');
+                  setError('');
+                }}
+              >
+                {mode === 'login' ? 'Create account' : 'Back to login'}
+              </button>
+            </div>
+          </form>
 
-        <div className="demo-hints">
-          <strong>Demo accounts:</strong>
-          <div>
-            User: <code>test</code> / <code>test123</code> (also <code>bob</code>, <code>carol</code>)
-          </div>
-          <div>
-            Admin: <code>admin</code> / <code>admin123</code>
+          <div className="demo-hints">
+            <span>Quick-fill demo accounts:</span>
+            <div className="demo-pills">
+              <button
+                type="button"
+                className="demo-pill-btn"
+                onClick={() => fillDemo('test', 'test123')}
+              >
+                User: test / test123
+              </button>
+              <button
+                type="button"
+                className="demo-pill-btn"
+                onClick={() => fillDemo('admin', 'admin123')}
+              >
+                Admin: admin / admin123
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      </main>
 
       <div className="moving-bus login-road" aria-hidden="true">
         <div className="convoy">
