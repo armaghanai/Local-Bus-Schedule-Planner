@@ -151,11 +151,50 @@ a {
   text-align: center;
   padding: 24px 20px;
   border-radius: 12px;
+  overflow: hidden;
 }
 
 .hero-banner p {
   margin: 4px 0 0;
   color: #d3d7ec;
+}
+
+/* 3 trailing buses animation (moving from left to right) */
+.moving-bus {
+  position: relative;
+  height: 60px;
+  overflow: hidden;
+  margin: 16px -20px 0;
+  border-bottom: 2px dashed rgba(255, 255, 255, 0.4);
+}
+
+.convoy {
+  position: absolute;
+  bottom: 2px;
+  left: -300px;
+  display: flex;
+  gap: 15px;
+  animation: drive 7s linear infinite;
+}
+
+.convoy img {
+  width: 85px;
+  height: auto;
+}
+
+@keyframes drive {
+  from { left: -300px; }
+  to { left: 100%; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shake {
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
 }
 
 /* Forms & buttons */
@@ -203,6 +242,10 @@ a {
   transition: 0.15s;
 }
 
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
 .btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -247,6 +290,7 @@ a {
   background: #fdecec;
   color: var(--danger);
   border: 1px solid #f5c2c2;
+  animation: shake 0.3s;
 }
 
 .alert-success {
@@ -269,11 +313,20 @@ a {
 
 .trip-card {
   border: 1px solid var(--border);
+  border-left: 5px solid var(--navy);
   border-radius: 10px;
   padding: 16px;
   display: grid;
   gap: 12px;
   background: #fff;
+  animation: rise 0.4s ease;
+  transition: 0.2s;
+}
+
+.trip-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+  border-left-color: var(--coral);
 }
 
 .trip-top {
@@ -411,5 +464,22 @@ th {
   .inline-book-form {
     flex-direction: column;
     align-items: stretch;
+  }
+  .moving-bus {
+    height: 48px;
+  }
+  .convoy img {
+    width: 65px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .convoy {
+    animation: none;
+    left: 20px;
+  }
+  .alert-error,
+  .trip-card {
+    animation: none;
   }
 }

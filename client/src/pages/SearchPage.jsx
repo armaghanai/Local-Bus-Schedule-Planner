@@ -76,6 +76,13 @@ export default function SearchPage() {
       <section className="hero-banner">
         <h1>Find Your Next Inter-City Bus</h1>
         <p>Live seat availability across upcoming departures. Up to 5 active bookings per account.</p>
+        <div className="moving-bus" aria-hidden="true">
+          <div className="convoy">
+            <img src="/img/bus.png" alt="" />
+            <img src="/img/bus.png" alt="" />
+            <img src="/img/bus.png" alt="" />
+          </div>
+        </div>
       </section>
 
       <section className="card">
