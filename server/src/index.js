@@ -1,0 +1,56 @@
+import 'dotenv/config';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import { connectDB } from './config/db.js';
+import authRoutes from './routes/auth.routes.js';
+import tripsRoutes from './routes/trips.routes.js';
+import bookingsRoutes from './routes/bookings.routes.js';
+import { adminSummary } from './controllers/trips.controller.js';
+import { requireAuth, requireRole } from './middleware/auth.js';
+import { errorHandler } from './middleware/error.js';
+
+export function createApp() {
+  const app = express();
+
+  app.use(
+    cors({
+      origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+      credentials: true,
+    })
+  );
+  app.use(express.json());
+  app.use(cookieParser());
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true });
+  });
+
+  app.use('/api/auth', authRoutes);
+  app.use('/api/trips', tripsRoutes);
+  app.use('/api/bookings', bookingsRoutes);
+  app.get('/api/admin/summary', requireAuth, requireRole('admin'), adminSummary);
+
+  app.use(errorHandler);
+  return app;
+}
+
+const isDirectRun =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  const port = process.env.PORT || 4000;
+  connectDB()
+    .then(() => {
+      const app = createApp();
+      app.listen(port, () => {
+        console.log(`Server listening on http://localhost:${port}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start server:', err);
+      process.exit(1);
+    });
+}
