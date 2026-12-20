@@ -13,6 +13,39 @@ A full-stack inter-city bus schedule planner built with **MongoDB Atlas, Express
 
 ---
 
+## What's New in Assignment 3
+
+Assignment 3 migrates the Assignment 2 PHP/SQLite application to a full **MERN** stack while preserving all carry-forward booking rules and adding minimal, targeted enhancements:
+
+1. **MERN Architecture & Validation:** Replaced PHP/PDO/SQLite with **Express + Mongoose (MongoDB Atlas)** on the backend (`backend/`) and **React 19 + Vite + React Router** on the frontend (`frontend/`). All request bodies and query parameters are validated server-side with `zod`, with centralized error mapping (`422`, `409`, `404`, `403`, `401`, `400`).
+2. **Stateless `HttpOnly` JWT Cookie Auth:** Replaced PHP sessions with signed JWTs stored in `HttpOnly`, `SameSite=Lax` cookies (`POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`) and `bcryptjs` password hashing.
+3. **Role-Aware Access Control (`user` | `admin`):**
+   - Standard `user` accounts (`test`, `bob`, `carol`, `dave`, `erin`, `frank`, `grace`) can search trips, browse the timetable, and manage their own bookings.
+   - The `admin` account additionally unlocks the **Admin** view (`/admin`) and admin-only endpoints (`POST /api/trips`, `DELETE /api/trips/:id`, `GET /api/admin/summary`). Non-admins calling admin routes receive `403 Forbidden`.
+4. **Live Seat Capacity (`remainingSeats`):** Each trip stores a `capacity` (default `40`). Trip queries aggregate `Booking` seat sums to compute `bookedSeats` and `remainingSeats` in real time, displaying `Sold Out` when `0` and rejecting over-capacity bookings/edits with `409`.
+5. **Admin Route Summary & KPI View:** Read-only summary table and KPI cards on `/admin` showing total trips, booked seats, overall occupancy %, per-route occupancy, and estimated fare revenue.
+6. **UI & Animation Refresh:** Frosted-glass login card over the route map with the 3-bus convoy animation, sticky glassmorphic navbar with active booking count badge, card rise/hover transitions, and `localStorage`-persisted trip sorting.
+
+---
+
+## Screenshots
+
+> Add your captured screenshots to `screenshots/` using the filenames below:
+
+| Login & Convoy Animation | Search & Seat Availability |
+| :---: | :---: |
+| ![Login](screenshots/a3-login.png) | ![Search Results](screenshots/a3-search-results.png) |
+
+| My Bookings (`X / 5`) | Admin Dashboard & Summary |
+| :---: | :---: |
+| ![My Bookings](screenshots/a3-my-bookings.png) | ![Admin Summary](screenshots/a3-admin-summary.png) |
+
+| Empty / Error & Mobile View | Automated Tests Passing |
+| :---: | :---: |
+| ![States and Mobile](screenshots/a3-states-mobile.png) | ![Tests Pass](screenshots/a3-tests-pass.png) |
+
+---
+
 ## Assigned Idea & Rules
 
 **Idea:** Local Bus Schedule Planner (Project 25)
@@ -42,15 +75,15 @@ A full-stack inter-city bus schedule planner built with **MongoDB Atlas, Express
 
 ## Setup & Run Locally
 
-### 1. Backend (`server/`)
+### 1. Backend (`backend/`)
 
 ```bash
-cd server
+cd backend
 npm install
 cp .env.example .env
 ```
 
-Edit `server/.env` and set your MongoDB Atlas connection string (`MONGO_URI`) and a strong `JWT_SECRET`.
+Edit `backend/.env` and set your MongoDB Atlas connection string (`MONGO_URI`) and a strong `JWT_SECRET`.
 
 Seed the database (7 demo users + 1 admin + 20 relative-date trips: 3 departed, 17 upcoming) and start the API server:
 
@@ -61,10 +94,10 @@ npm run dev
 
 The API listens on `http://localhost:4000`.
 
-### 2. Frontend (`client/`)
+### 2. Frontend (`frontend/`)
 
 ```bash
-cd client
+cd frontend
 npm install
 npm run dev
 ```
@@ -74,11 +107,28 @@ The React app runs on `http://localhost:5173` and proxies `/api` requests to `ht
 ### 3. Run Verification Tests
 
 ```bash
-cd server
+cd backend
 npm test
 ```
 
-Tests run against an in-memory MongoDB instance (`mongodb-memory-server`) and verify all 8 assignment rules (`401`, `422`, `409`, `404`, `403`, departure lock, 5-booking cap, and seat capacity).
+Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (`mongodb-memory-server`) and verify all 8 assignment rules:
+
+| # | Test Case | Expected Status |
+| :---: | :--- | :---: |
+| 1 | Unauthenticated `GET /api/trips` and `GET /api/bookings` | `401` |
+| 2 | `POST /api/bookings` with `seats > 4` or empty `passengerName` | `422` |
+| 3 | Duplicate `POST /api/bookings` for same user + trip | `409` |
+| 4 | 6th distinct upcoming booking for same user | `409` |
+| 5 | Booking or `PUT` on a departed trip | `409` |
+| 6 | User B attempting `PUT` or `DELETE` on User A's booking | `404` |
+| 7 | Standard `user` calling `POST /api/trips` or `GET /api/admin/summary` (`200`/`201` for `admin`) | `403` |
+| 8 | Booking more seats than `remainingSeats` | `409` |
+
+> **Test Run Output Placeholder:** Paste `npm test` output or attach `screenshots/a3-tests-pass.png` above.
+
+```text
+# Paste your `cd backend && npm test` output here
+```
 
 ---
 
@@ -119,5 +169,5 @@ Tests run against an in-memory MongoDB instance (`mongodb-memory-server`) and ve
 
 ## Visual Assets & AI Disclosure
 
-- Reused visual assets (`bus.png`, `map.jpeg`, `location.png`, `location_prem.png`) are stored in `client/public/img/` from the earlier assignment assets.
+- Reused visual assets (`bus.png`, `map.jpeg`, `location.png`, `location_prem.png`) are stored in `frontend/public/img/` from the earlier assignment assets.
 - AI coding assistance was used to scaffold and verify the MERN implementation; all business rules, schemas, and API tests were reviewed and verified locally.
