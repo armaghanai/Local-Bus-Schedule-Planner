@@ -126,6 +126,14 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
+
+      <div className="moving-bus login-road" aria-hidden="true">
+        <div className="convoy">
+          <img src="/img/bus.png" alt="" />
+          <img src="/img/bus.png" alt="" />
+          <img src="/img/bus.png" alt="" />
+        </div>
+      </div>
     </div>
   );
 }

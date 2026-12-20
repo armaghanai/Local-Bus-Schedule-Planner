@@ -424,7 +424,7 @@ th {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 20px 20px 110px;
   background-size: cover;
   background-position: center;
   background-color: var(--navy);
@@ -439,6 +439,24 @@ th {
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
   display: grid;
   gap: 16px;
+  position: relative;
+  z-index: 10;
+  animation: rise 0.4s ease;
+}
+
+.login-road {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  margin: 0;
+  height: 70px;
+  background: rgba(27, 31, 59, 0.72);
+}
+
+.login-road .convoy {
+  bottom: 6px;
 }
 
 .demo-hints {
