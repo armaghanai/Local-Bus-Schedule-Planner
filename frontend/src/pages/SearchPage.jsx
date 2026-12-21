@@ -1,0 +1,177 @@
+import { useCallback, useEffect, useState } from 'react';
+import { apiRequest } from '../api/client.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import TripCard from '../components/TripCard.jsx';
+
+const SORT_STORAGE_KEY = 'bus_planner_sort';
+
+export default function SearchPage() {
+  const { refreshBookingCount } = useAuth();
+
+  const [cities, setCities] = useState([]);
+  const [origin, setOrigin] = useState('');
+  const [destination, setDestination] = useState('');
+  const [date, setDate] = useState('');
+  const [busType, setBusType] = useState('');
+  const [sort, setSort] = useState(() => localStorage.getItem(SORT_STORAGE_KEY) || 'departure');
+
+  const [trips, setTrips] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState('');
+
+  useEffect(() => {
+    localStorage.setItem(SORT_STORAGE_KEY, sort);
+  }, [sort]);
+
+  useEffect(() => {
+    apiRequest('/api/trips/meta/cities')
+      .then((data) => setCities(data.cities || []))
+      .catch(() => setCities([]));
+  }, []);
+
+  const loadTrips = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams();
+      if (origin) params.set('origin', origin);
+      if (destination) params.set('destination', destination);
+      if (date) params.set('date', date);
+      if (busType) params.set('busType', busType);
+      if (sort) params.set('sort', sort);
+
+      const data = await apiRequest(`/api/trips?${params.toString()}`);
+      setTrips(data.trips || []);
+    } catch (err) {
+      setError(err.message || 'Failed to load trips.');
+    } finally {
+      setLoading(false);
+    }
+  }, [origin, destination, date, busType, sort]);
+
+  useEffect(() => {
+    loadTrips();
+  }, [loadTrips]);
+
+  const handleBook = async (payload) => {
+    setFeedback('');
+    await apiRequest('/api/bookings', {
+      method: 'POST',
+      body: payload,
+    });
+    setFeedback('Booking confirmed! Check My Bookings to review or edit.');
+    await Promise.all([loadTrips(), refreshBookingCount()]);
+  };
+
+  const handleReset = () => {
+    setOrigin('');
+    setDestination('');
+    setDate('');
+    setBusType('');
+  };
+
+  return (
+    <div className="page-container">
+      <section className="hero-banner">
+        <h1>Find Your Next Inter-City Bus</h1>
+        <p>Live seat availability across upcoming departures. Up to 5 active bookings per account.</p>
+        <div className="moving-bus" aria-hidden="true">
+          <div className="convoy">
+            <img src="/img/bus.png" alt="" />
+            <img src="/img/bus.png" alt="" />
+            <img src="/img/bus.png" alt="" />
+          </div>
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>Search & Filter Trips</h2>
+        <div className="form-grid">
+          <div className="field">
+            <label htmlFor="origin">From</label>
+            <select id="origin" value={origin} onChange={(e) => setOrigin(e.target.value)}>
+              <option value="">All origins</option>
+              {cities.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor="destination">To</label>
+            <select
+              id="destination"
+              value={destination}
+              onChange={(e) => setDestination(e.target.value)}
+            >
+              <option value="">All destinations</option>
+              {cities.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor="date">Departure Date</label>
+            <input
+              id="date"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="busType">Bus Class</label>
+            <select id="busType" value={busType} onChange={(e) => setBusType(e.target.value)}>
+              <option value="">All classes</option>
+              <option value="Standard">Standard</option>
+              <option value="Executive">Executive</option>
+              <option value="Executive Plus">Executive Plus</option>
+            </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor="sort">Sort By</label>
+            <select id="sort" value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="departure">Earliest Departure</option>
+              <option value="fare">Lowest Fare</option>
+              <option value="duration">Shortest Duration</option>
+            </select>
+          </div>
+
+          <div className="field">
+            <button type="button" className="btn btn-secondary" onClick={handleReset}>
+              Clear Filters
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {feedback && <div className="alert alert-success">{feedback}</div>}
+      {error && <div className="alert alert-error">{error}</div>}
+
+      <section className="card">
+        <h2>Upcoming Departures ({trips.length})</h2>
+        {loading ? (
+          <p style={{ color: 'var(--muted)' }}>Loading available trips...</p>
+        ) : trips.length === 0 ? (
+          <div className="alert alert-info">
+            No upcoming buses match your filters. Try clearing the date or city selection.
+          </div>
+        ) : (
+          <div className="trips-grid">
+            {trips.map((trip) => (
+              <TripCard key={trip._id} trip={trip} onBook={handleBook} />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
