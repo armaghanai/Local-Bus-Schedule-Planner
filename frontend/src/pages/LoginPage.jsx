@@ -111,7 +111,7 @@ export default function LoginPage() {
           </form>
 
           <div className="demo-hints">
-            <span>Quick-fill demo accounts:</span>
+            <span>Quick-fill demo account:</span>
             <div className="demo-pills">
               <button
                 type="button"
@@ -119,13 +119,6 @@ export default function LoginPage() {
                 onClick={() => fillDemo('test', 'test123')}
               >
                 User: test / test123
-              </button>
-              <button
-                type="button"
-                className="demo-pill-btn"
-                onClick={() => fillDemo('admin', 'admin123')}
-              >
-                Admin: admin / admin123
               </button>
             </div>
           </div>

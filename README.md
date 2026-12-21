@@ -124,11 +124,6 @@ Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (
 | 7 | Standard `user` calling `POST /api/trips` or `GET /api/admin/summary` (`200`/`201` for `admin`) | `403` |
 | 8 | Booking more seats than `remainingSeats` | `409` |
 
-> **Test Run Output Placeholder:** Paste `npm test` output or attach `screenshots/a3-tests-pass.png` above.
-
-```text
-# Paste your `cd backend && npm test` output here
-```
 
 ---
 
