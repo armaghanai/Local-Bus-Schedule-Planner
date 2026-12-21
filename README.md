@@ -45,6 +45,10 @@ Assignment 3 migrates the Assignment 2 PHP/SQLite application to a full **MERN**
 | :---: | :---: |
 | ![States and Mobile](screenshots/a3-states-mobile.png) | ![Tests Pass](screenshots/a3-tests-pass.png) |
 
+| MongoDB Atlas Collections (`users`, `trips`, `bookings`) |
+| :---: |
+| ![MongoDB Atlas](screenshots/a3-mongodb-atlas.png) |
+
 ---
 
 ## Assigned Idea & Rules
