@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -12,8 +13,13 @@ import { adminSummary } from './controllers/trips.controller.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { errorHandler } from './middleware/error.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 export function createApp() {
   const app = express();
+
+  // Trust Render's reverse proxy so secure cookies work over HTTPS
+  app.set('trust proxy', 1);
 
   app.use(
     cors({
@@ -32,6 +38,16 @@ export function createApp() {
   app.use('/api/trips', tripsRoutes);
   app.use('/api/bookings', bookingsRoutes);
   app.get('/api/admin/summary', requireAuth, requireRole('admin'), adminSummary);
+
+  // In production (Docker), serve the built Vite frontend from ../public
+  const publicDir = path.resolve(__dirname, '../public');
+  if (process.env.NODE_ENV === 'production' && fs.existsSync(publicDir)) {
+    app.use(express.static(publicDir));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api')) return next();
+      return res.sendFile(path.join(publicDir, 'index.html'));
+    });
+  }
 
   app.use(errorHandler);
   return app;

@@ -164,33 +164,23 @@ Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (
 
 ## Deployment (Render)
 
-> **Live URL:** `https://<your-frontend-service>.onrender.com` *(update after deploying)*
+> **Live URL:** `https://<your-render-service>.onrender.com` *(update after deploying)*
 
-### 1. Backend (Render Web Service)
+The root [Dockerfile](Dockerfile) builds the React (`frontend/`) bundle and serves it from the Express (`backend/`) server as a **single Render Web Service** (same-origin `HttpOnly` cookies, no separate frontend rewrite rules needed):
 
-- **Branch:** `assign3`
-- **Root Directory:** `backend`
-- **Build Command:** `npm install`
-- **Start Command:** `npm start`
-- **Environment Variables:**
-  - `MONGO_URI`: MongoDB Atlas connection string
-  - `JWT_SECRET`: long random secret string
-  - `COOKIE_NAME`: `bus_planner_token`
-  - `CLIENT_ORIGIN`: `https://<your-frontend-service>.onrender.com`
-  - `NODE_ENV`: `production`
-- **Seed once after deploy** (in Render Shell): `npm run seed`
-
-### 2. Frontend (Render Static Site)
-
-- **Branch:** `assign3`
-- **Root Directory:** `frontend`
-- **Build Command:** `npm install && npm run build`
-- **Publish Directory:** `dist`
-- **Redirects / Rewrites** (under **Redirects/Rewrites** in Render):
-  1. **API Proxy Rewrite** (keeps `HttpOnly` cookies same-origin):  
-     Source: `/api/*` → Destination: `https://<your-backend-service>.onrender.com/api/:splat` → Action: `Rewrite`
-  2. **SPA Fallback Rewrite** (for React Router routes like `/bookings`, `/admin`):  
-     Source: `/*` → Destination: `/index.html` → Action: `Rewrite`
+1. In Render, create a **New Web Service** connected to this repository.
+2. **Branch:** `assign3`
+3. **Language / Runtime:** `Docker` (uses the root `Dockerfile`)
+4. **Environment Variables:**
+   - `MONGO_URI`: MongoDB Atlas connection string
+   - `JWT_SECRET`: long random secret string
+   - `COOKIE_NAME`: `bus_planner_token`
+   - `CLIENT_ORIGIN`: `https://<your-render-service>.onrender.com`
+   - `NODE_ENV`: `production`
+5. After the first deploy finishes, open Render **Shell** and seed the database once:
+   ```bash
+   npm run seed
+   ```
 
 ---
 
