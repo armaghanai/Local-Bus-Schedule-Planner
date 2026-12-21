@@ -56,9 +56,12 @@ export default function LoginPage() {
 
       <main className="login-main">
         <div className="login-box">
-          <h2 style={{ marginBottom: '4px' }}>
-            {mode === 'login' ? 'Login' : 'Create Account'}
-          </h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+            <h2 style={{ marginBottom: 0 }}>
+              {mode === 'login' ? 'Login' : 'Create Account'}
+            </h2>
+            <span className="pill pill-code">MERN Portal</span>
+          </div>
 
           {error && <div className="alert alert-error">{error}</div>}
 

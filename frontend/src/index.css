@@ -528,20 +528,21 @@ tbody tr:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 28px 20px 104px;
+  padding: 16px 20px 132px;
 }
 
 .login-box {
   width: 100%;
   max-width: 440px;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  padding: 28px;
-  border-radius: 14px;
-  box-shadow: 0 18px 40px rgba(13, 16, 36, 0.28);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-top: 4px solid var(--coral);
+  padding: 26px 28px;
+  border-radius: 16px;
+  box-shadow: 0 20px 44px rgba(13, 16, 36, 0.3);
   display: grid;
-  gap: 16px;
+  gap: 15px;
   position: relative;
   z-index: 10;
   animation: rise 0.4s ease;
