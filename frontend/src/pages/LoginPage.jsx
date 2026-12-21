@@ -60,7 +60,6 @@ export default function LoginPage() {
             <h2 style={{ marginBottom: 0 }}>
               {mode === 'login' ? 'Login' : 'Create Account'}
             </h2>
-            <span className="pill pill-code">MERN Portal</span>
           </div>
 
           {error && <div className="alert alert-error">{error}</div>}
