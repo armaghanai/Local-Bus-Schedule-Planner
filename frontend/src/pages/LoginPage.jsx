@@ -62,7 +62,7 @@ export default function LoginPage() {
 
           {error && <div className="alert alert-error">{error}</div>}
 
-          <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '12px' }}>
+          <form onSubmit={handleSubmit} autoComplete="off" style={{ display: 'grid', gap: '12px' }}>
             <div className="field">
               <label htmlFor="username">Username</label>
               <input
@@ -71,8 +71,7 @@ export default function LoginPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
-                autoComplete="username"
-                placeholder="test"
+                autoComplete="off"
               />
             </div>
 
@@ -84,8 +83,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                placeholder="test123"
+                autoComplete="off"
               />
             </div>
 
