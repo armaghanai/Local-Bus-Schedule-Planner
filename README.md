@@ -7,7 +7,7 @@ A full-stack inter-city bus schedule planner built with **MongoDB Atlas, Express
 **Course:** Web Engineering (5th Semester)  
 **Project Number:** 25  
 **Author:** Armaghan Mahmood Shams  
-**Tech Stack:** MongoDB Atlas + Mongoose, Express, React (Vite), Node.js, `bcryptjs`, `jsonwebtoken`, `zod`
+**Tech Stack:** MongoDB Atlas + Mongoose, Express, React (Vite), Node.js, `bcryptjs`, `jsonwebtoken`, `zod` 
 **URL:** https://local-bus-schedule-planner.onrender.com/ 
 
 > Independent student project for educational purposes. Not affiliated with Faisal Movers. All routes, times, and fares are sample data.
