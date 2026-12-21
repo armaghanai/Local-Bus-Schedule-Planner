@@ -164,25 +164,10 @@ Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (
 
 ## Deployment (Render)
 
-> **Live URL:** `https://<your-render-service>.onrender.com` *(update after deploying)*
+> **Live URL:** `http://local-bus-schedule-planner.onrender.com` 
 
 The root [Dockerfile](Dockerfile) builds the React (`frontend/`) bundle and serves it from the Express (`backend/`) server as a **single Render Web Service** (same-origin `HttpOnly` cookies, no separate frontend rewrite rules needed):
 
-1. In Render, create a **New Web Service** connected to this repository.
-2. **Branch:** `assign3`
-3. **Language / Runtime:** `Docker` (uses the root `Dockerfile`)
-4. **Environment Variables:**
-   - `MONGO_URI`: MongoDB Atlas connection string
-   - `JWT_SECRET`: long random secret string
-   - `COOKIE_NAME`: `bus_planner_token`
-   - `CLIENT_ORIGIN`: `https://<your-render-service>.onrender.com`
-   - `NODE_ENV`: `production`
-5. After the first deploy finishes, open Render **Shell** and seed the database once:
-   ```bash
-   npm run seed
-   ```
-
----
 
 ## Visual Assets & AI Disclosure
 
