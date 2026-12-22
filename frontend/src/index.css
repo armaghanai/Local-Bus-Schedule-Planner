@@ -21,6 +21,10 @@
   box-sizing: border-box;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   font-family: 'Plus Jakarta Sans', sans-serif;
@@ -144,14 +148,39 @@ a {
 
 /* Main container & sections */
 @media (prefers-reduced-motion: no-preference) {
-  .route-content {
-    animation: page-enter 200ms ease-out;
-  }
-}
+  @supports (view-transition-name: site-nav) {
+    .navbar {
+      view-transition-name: site-nav;
+    }
 
-@keyframes page-enter {
-  from { opacity: 0.55; }
-  to { opacity: 1; }
+    ::view-transition {
+      pointer-events: none;
+    }
+
+    ::view-transition-group(root) {
+      animation-duration: 280ms;
+      animation-timing-function: ease-in-out;
+    }
+
+    ::view-transition-group(site-nav) {
+      animation: none;
+      z-index: 1;
+    }
+
+    ::view-transition-old(site-nav) {
+      display: none;
+    }
+
+    ::view-transition-new(site-nav) {
+      animation: none;
+    }
+  }
+
+  @supports not (view-transition-name: site-nav) {
+    .route-content {
+      animation: rise 220ms ease-out;
+    }
+  }
 }
 
 .page-container {

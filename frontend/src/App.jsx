@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext.jsx';
 import Navbar from './components/Navbar.jsx';
@@ -29,13 +31,47 @@ function AdminRoute({ children }) {
 }
 
 export default function App() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const [pageLocation, setPageLocation] = useState(location);
+  const displayedLocation = useRef(location);
+
+  useLayoutEffect(() => {
+    const previous = displayedLocation.current;
+    if (previous === location) return;
+
+    function showPage() {
+      displayedLocation.current = location;
+      setPageLocation(location);
+    }
+
+    if (
+      previous.pathname === location.pathname ||
+      previous.pathname === '/login' ||
+      location.pathname === '/login' ||
+      !document.startViewTransition ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      showPage();
+      return;
+    }
+
+    let current = true;
+    const transition = document.startViewTransition(() => {
+      if (current) flushSync(showPage);
+    });
+    // A newer navigation can cancel the animation before its snapshots are ready.
+    transition.ready.catch(() => {});
+    return () => {
+      current = false;
+      transition.skipTransition();
+    };
+  }, [location]);
 
   return (
     <>
       <Navbar />
-      <div key={pathname} className="route-content">
-        <Routes>
+      <div key={pageLocation.pathname} className="route-content">
+        <Routes location={pageLocation}>
           <Route path="/login" element={<LoginPage />} />
           <Route
             path="/"
