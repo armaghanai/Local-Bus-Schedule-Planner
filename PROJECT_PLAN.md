@@ -61,9 +61,9 @@ Each member owns a vertical slice (backend + frontend + tests) on **their own se
 
 1. **Work on Separate Branches Only:**
    - Do **not** commit directly to `main` or `assign3` integration head without a PR/merge.
-   - **Armaghan** → `armaghan/concurrency-booking`
-   - **Hamza** → `hamza/ticketing-print`
-   - **Ahmed** → `ahmed/admin-ux-security`
+   - **Armaghan** → `project/armaghan`
+   - **Hamza** → `project/hamza`
+   - **Ahmed** → `project/ahmed`
 2. **Traceable History:**
    - Open a GitHub Issue per module, commit with clear human messages, and merge via Pull Request (`Closes #<issue>`) with teammate review.
    - Keep `.env`, credentials, and `node_modules/` out of Git; keep `backend/.env.example` updated.
