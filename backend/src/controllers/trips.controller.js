@@ -106,6 +106,22 @@ export async function createTrip(req, res, next) {
   }
 }
 
+export async function getTripManifest(req, res, next) {
+  try {
+    const trip = await Trip.findById(req.params.id).select('_id').lean();
+    if (!trip) throw new HttpError(404, 'Trip not found.');
+
+    const passengers = await Booking.find({ tripId: trip._id })
+      .select('passengerName seats ticketCode')
+      .sort({ passengerName: 1, _id: 1 })
+      .lean();
+
+    return res.set('Cache-Control', 'no-store').json({ passengers });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 export async function deleteTrip(req, res, next) {
   try {
     const trip = await Trip.findByIdAndDelete(req.params.id);

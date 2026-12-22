@@ -160,6 +160,7 @@ Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (
 | `POST /api/trips` | Admin | `201`, `401`, `403`, `409`, `422` | Create a new trip |
 | `DELETE /api/trips/:id` | Admin | `200`, `401`, `403`, `404` | Delete a trip and its bookings |
 | `GET /api/admin/summary` | Admin | `200`, `401`, `403` | Route occupancy % & estimated revenue table |
+| `GET /api/trips/:id/manifest` | Admin | `200`, `400`, `401`, `403`, `404` | List passengers, seat counts, and available ticket codes for a trip |
 | `GET /api/bookings` | Auth | `200`, `401` | List current user's active bookings |
 | `POST /api/bookings` | Auth | `201`, `401`, `404`, `409`, `422` | Book `1..4` seats on an upcoming trip |
 | `PUT /api/bookings/:id` | Auth | `200`, `401`, `404`, `409`, `422` | Update passenger name or seats |

@@ -248,6 +248,33 @@ describe('Assignment 3 API verification', () => {
     assert.ok(Array.isArray(adminSummary.data.routes));
   });
 
+  it('restricts manifests to admins and includes current and legacy bookings', async () => {
+    const userCookie = await loginAs('test', 'test123');
+    const adminCookie = await loginAs('admin', 'admin123');
+    const trip = await Trip.findOne({ code: 'FM-04' });
+    const path = `/api/trips/${trip._id}/manifest`;
+
+    assert.equal((await api(path)).status, 401);
+    assert.equal((await api(path, { cookie: userCookie })).status, 403);
+    assert.equal((await api('/api/trips/invalid/manifest', { cookie: adminCookie })).status, 400);
+    assert.equal((await api(`/api/trips/${new mongoose.Types.ObjectId()}/manifest`, { cookie: adminCookie })).status, 404);
+    assert.deepEqual((await api(path, { cookie: adminCookie })).data.passengers, []);
+
+    const bookings = await Booking.create([
+      { tripId: trip._id, userId: new mongoose.Types.ObjectId(), passengerName: 'Ali Khan', seats: 2 },
+      { tripId: trip._id, userId: new mongoose.Types.ObjectId(), passengerName: 'Sara Khan', seats: 1 },
+    ]);
+    await Booking.collection.updateOne({ _id: bookings[0]._id }, { $set: { ticketCode: 'FM-TEST-123' } });
+    await Booking.collection.updateOne({ _id: bookings[1]._id }, { $unset: { ticketCode: '' } });
+
+    const manifest = await api(path, { cookie: adminCookie });
+    assert.equal(manifest.status, 200);
+    assert.deepEqual(manifest.data.passengers, [
+      { _id: bookings[0]._id.toString(), passengerName: 'Ali Khan', seats: 2, ticketCode: 'FM-TEST-123' },
+      { _id: bookings[1]._id.toString(), passengerName: 'Sara Khan', seats: 1 },
+    ]);
+  });
+
   it('8. Rejects booking more seats than remainingSeats with 409', async () => {
     const adminCookie = await loginAs('admin', 'admin123');
     const userCookie = await loginAs('grace', 'grace123');

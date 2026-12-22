@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../api/client.js';
+import TripManifest from '../components/TripManifest.jsx';
 
 export default function AdminPage() {
   const [routes, setRoutes] = useState([]);
@@ -11,6 +12,7 @@ export default function AdminPage() {
   });
   const [trips, setTrips] = useState([]);
   const [showDeparted, setShowDeparted] = useState(false);
+  const [manifestTrip, setManifestTrip] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -326,7 +328,14 @@ export default function AdminPage() {
                 {visibleTrips.map((t) => (
                   <tr key={t._id}>
                     <td>
-                      <strong>{t.code}</strong>
+                      <button
+                        type="button"
+                        className="manifest-link"
+                        aria-label={`View passenger manifest for ${t.code}`}
+                        onClick={() => setManifestTrip(t)}
+                      >
+                        {t.code}
+                      </button>
                     </td>
                     <td>
                       {t.origin} → {t.destination}
@@ -354,6 +363,9 @@ export default function AdminPage() {
           </div>
         )}
       </section>
+      {manifestTrip && (
+        <TripManifest trip={manifestTrip} onClose={() => setManifestTrip(null)} />
+      )}
     </div>
   );
 }

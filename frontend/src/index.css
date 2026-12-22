@@ -521,6 +521,39 @@ a {
   margin: 0 0 12px;
 }
 
+.manifest-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--navy);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.manifest-dialog {
+  width: min(580px, calc(100% - 32px));
+  color: var(--text);
+}
+
+.manifest-dialog::backdrop {
+  background: rgba(19, 22, 44, 0.58);
+}
+
+.manifest-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.manifest-header h2 {
+  margin: 0;
+}
+
 /* Tables */
 .table-wrap {
   overflow-x: auto;
