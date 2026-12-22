@@ -151,8 +151,8 @@ Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (
 
 | Method & Path | Access | Status Codes | Purpose |
 | :--- | :--- | :--- | :--- |
-| `POST /api/auth/register` | Public | `201`, `409`, `422` | Register a new `user` account |
-| `POST /api/auth/login` | Public | `200`, `401`, `422` | Sign in and set `HttpOnly` JWT cookie |
+| `POST /api/auth/register` | Public | `201`, `409`, `422`, `429` | Register a new `user` account |
+| `POST /api/auth/login` | Public | `200`, `401`, `422`, `429` | Sign in and set `HttpOnly` JWT cookie |
 | `POST /api/auth/logout` | Public | `200` | Clear auth cookie |
 | `GET /api/auth/me` | Auth | `200`, `401` | Return current authenticated user |
 | `GET /api/trips` | Auth | `200`, `401`, `422` | Search/sort upcoming trips with `remainingSeats` |
@@ -166,6 +166,8 @@ Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (
 | `POST /api/bookings` | Auth | `201`, `401`, `404`, `409`, `422` | Book `1..4` seats on an upcoming trip |
 | `PUT /api/bookings/:id` | Auth | `200`, `401`, `404`, `409`, `422` | Update passenger name or seats |
 | `DELETE /api/bookings/:id` | Auth | `200`, `401`, `404` | Cancel own booking |
+
+The API returns `429` with `Retry-After` after 240 requests per minute from an IP. Sign-in and registration have separate 15-minute limits of 30 failed sign-ins and 10 registration attempts. The limits are tracked per running server process.
 
 ---
 

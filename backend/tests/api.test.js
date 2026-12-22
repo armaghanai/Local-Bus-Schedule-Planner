@@ -38,6 +38,35 @@ async function loginAs(username, password) {
   return res.cookie;
 }
 
+it('sets security headers and limits repeated sign-in attempts', async () => {
+  const securityServer = createApp().listen(0);
+  const origin = `http://127.0.0.1:${securityServer.address().port}`;
+  const invalidPost = { method: 'POST' };
+  try {
+    const health = await fetch(`${origin}/api/health`);
+    assert.equal(health.status, 200);
+    assert.match(health.headers.get('content-security-policy'), /script-src 'self'/);
+    assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(health.headers.get('x-powered-by'), null);
+
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      const res = await fetch(`${origin}/api/auth/login`, invalidPost);
+      assert.equal(res.status, 422);
+      await res.json();
+    }
+    const limited = await fetch(`${origin}/api/auth/login`, invalidPost);
+    assert.equal(limited.status, 429);
+    assert.match(limited.headers.get('ratelimit-policy'), /q=30/);
+    assert.ok(Number(limited.headers.get('retry-after')) > 0);
+    assert.equal((await limited.json()).error, 'Too many sign-in attempts. Please try again later.');
+
+    assert.equal((await fetch(`${origin}/api/auth/register`, invalidPost)).status, 422);
+    assert.equal((await fetch(`${origin}/api/health`)).status, 200);
+  } finally {
+    securityServer.close();
+  }
+});
+
 describe('Assignment 3 API verification', () => {
   before(async () => {
     mongod = await MongoMemoryServer.create();
