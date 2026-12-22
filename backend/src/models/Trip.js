@@ -46,6 +46,12 @@ const tripSchema = new mongoose.Schema(
       min: 1,
       max: 100,
     },
+    // Tracked atomically on the Trip document to prevent concurrent overbooking
+    bookedSeats: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   { timestamps: true }
 );

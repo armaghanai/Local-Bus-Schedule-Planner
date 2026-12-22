@@ -266,5 +266,53 @@ describe('Assignment 3 API verification', () => {
       },
     });
     assert.equal(tooMany.status, 409);
+    assert.equal(tooMany.data.code, 'SEAT_CONFLICT');
+  });
+
+  it('9. Prevents concurrent overbooking when two users book the final seats simultaneously', async () => {
+    const adminCookie = await loginAs('admin', 'admin123');
+    const userACookie = await loginAs('bob', 'bob123');
+    const userBCookie = await loginAs('carol', 'carol123');
+
+    const createdTrip = await api('/api/trips', {
+      method: 'POST',
+      cookie: adminCookie,
+      body: {
+        code: 'FM-RACE',
+        origin: 'Rawalpindi',
+        destination: 'Lahore',
+        departureAt: new Date(Date.now() + 86400000).toISOString(),
+        durationMins: 260,
+        fare: 2100,
+        busType: 'Executive',
+        capacity: 3,
+      },
+    });
+    assert.equal(createdTrip.status, 201);
+    const tripId = createdTrip.data.trip._id;
+
+    // Both users try to book 2 seats at the same time on a 3-seat bus
+    const [resA, resB] = await Promise.all([
+      api('/api/bookings', {
+        method: 'POST',
+        cookie: userACookie,
+        body: { tripId, passengerName: 'Bob Racer', seats: 2 },
+      }),
+      api('/api/bookings', {
+        method: 'POST',
+        cookie: userBCookie,
+        body: { tripId, passengerName: 'Carol Racer', seats: 2 },
+      }),
+    ]);
+
+    const statuses = [resA.status, resB.status].sort();
+    assert.deepEqual(statuses, [201, 409]);
+
+    const loser = resA.status === 409 ? resA : resB;
+    assert.equal(loser.data.code, 'SEAT_CONFLICT');
+    assert.equal(loser.data.remainingSeats, 1);
+
+    const updatedTrip = await Trip.findById(tripId).lean();
+    assert.equal(updatedTrip.bookedSeats, 2);
   });
 });
