@@ -11,9 +11,16 @@ const SORT_MAP = {
 
 export async function listCities(_req, res, next) {
   try {
-    const [origins, destinations] = await Promise.all([
+    const [origins, destinations, popularRoutes] = await Promise.all([
       Trip.distinct('origin'),
       Trip.distinct('destination'),
+      Trip.aggregate([
+        { $match: { departureAt: { $gt: new Date() } } },
+        { $group: { _id: { origin: '$origin', destination: '$destination' }, count: { $sum: 1 } } },
+        { $sort: { count: -1, '_id.origin': 1, '_id.destination': 1 } },
+        { $limit: 4 },
+        { $replaceWith: '$_id' },
+      ]),
     ]);
 
     const cities = Array.from(new Set([...origins, ...destinations])).sort();
@@ -21,6 +28,7 @@ export async function listCities(_req, res, next) {
       origins: origins.sort(),
       destinations: destinations.sort(),
       cities,
+      popularRoutes,
     });
   } catch (err) {
     return next(err);

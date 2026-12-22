@@ -57,6 +57,18 @@ describe('Assignment 3 API verification', () => {
     await seedDatabase();
   });
 
+  it('returns popular upcoming routes and filters trips by route and bus class', async () => {
+    const cookie = await loginAs('test', 'test123');
+    const { status, data } = await api('/api/trips/meta/cities', { cookie });
+    assert.equal(status, 200);
+    assert.deepEqual(data.popularRoutes[0], { origin: 'Lahore', destination: 'Karachi' });
+    assert.equal(data.popularRoutes.length, 4);
+
+    const filtered = await api('/api/trips?origin=Lahore&destination=Karachi&busType=Executive+Plus', { cookie });
+    assert.equal(filtered.status, 200);
+    assert.deepEqual(filtered.data.trips.map((trip) => trip.code), ['FM-08']);
+  });
+
   it('1. Rejects unauthenticated requests to /api/trips and /api/bookings with 401', async () => {
     const tripsRes = await api('/api/trips');
     const bookingsRes = await api('/api/bookings');
