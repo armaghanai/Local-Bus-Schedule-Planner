@@ -52,6 +52,7 @@ Every one of the **10 modules** (including all 3 extra modules) is explicitly as
 ### Armaghan — Branch: `armaghan/concurrency-booking`
 - **Module 2 — Live Seat-Map / Capacity Meter:** Compact occupancy progress bar (`36 / 40 booked`) and low-seat warning pills (`"Only 2 left"`, `"Sold Out"`).
 - **Module 6 — Concurrency Conflict & Sync Toasts:** Atomic MongoDB seat-reservation check (`409 Conflict`), `Promise.all` race-condition tests in `backend/tests/`, and inline *"Seats just filled up — refreshing availability"* banner with auto-refresh & retry.
+- **UI Polish**
 - **Deployment:** Multi-stage `Dockerfile` + Render deployment and MongoDB Atlas seeding.
 
 ### Hamza — Branch: `hamza/ticketing-print`
