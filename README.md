@@ -161,6 +161,7 @@ Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (
 | `DELETE /api/trips/:id` | Admin | `200`, `401`, `403`, `404` | Delete a trip and its bookings |
 | `GET /api/admin/summary` | Admin | `200`, `401`, `403` | Route occupancy % & estimated revenue table |
 | `GET /api/trips/:id/manifest` | Admin | `200`, `400`, `401`, `403`, `404` | List passengers, seat counts, and available ticket codes for a trip |
+| `GET /api/audit` | Admin | `200`, `401`, `403` | Read the 15 latest booking events, trip deletions, and conflicts |
 | `GET /api/bookings` | Auth | `200`, `401` | List current user's active bookings |
 | `POST /api/bookings` | Auth | `201`, `401`, `404`, `409`, `422` | Book `1..4` seats on an upcoming trip |
 | `PUT /api/bookings/:id` | Auth | `200`, `401`, `404`, `409`, `422` | Update passenger name or seats |
@@ -179,3 +180,4 @@ The root [Dockerfile](Dockerfile) builds the React (`frontend/`) bundle and serv
 
 - Reused visual assets (`bus.png`, `map.jpeg`, `location.png`, `location_prem.png`) are stored in `frontend/public/img/` from the earlier assignment assets.
 - AI coding assistance was used to scaffold and verify the MERN implementation; all business rules, schemas, and API tests were reviewed and verified locally.
+- AI coding assistance was also used for the search filters, admin dashboard, audit feed, API hardening, and page transitions.

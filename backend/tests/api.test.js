@@ -1,5 +1,6 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { setTimeout as delay } from 'node:timers/promises';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { createApp } from '../src/index.js';
@@ -55,6 +56,51 @@ describe('Assignment 3 API verification', () => {
 
   beforeEach(async () => {
     await seedDatabase();
+  });
+
+  it('shows recent booking activity, conflicts, and trip deletions to admins only', async () => {
+    const userCookie = await loginAs('test', 'test123');
+    const adminCookie = await loginAs('admin', 'admin123');
+    const trip = await Trip.findOne({ code: 'FM-04' });
+    const bookingBody = { tripId: trip._id, passengerName: 'Ali Khan', seats: 1 };
+    const book = () => api('/api/bookings', { method: 'POST', cookie: userCookie, body: bookingBody });
+
+    assert.equal((await api('/api/audit')).status, 401);
+    assert.equal((await api('/api/audit', { cookie: userCookie })).status, 403);
+    assert.deepEqual((await api('/api/audit', { cookie: adminCookie })).data.events, []);
+
+    const created = await book();
+    assert.equal(created.status, 201);
+    assert.equal((await book()).status, 409);
+
+    const bookingPath = `/api/bookings/${created.data.booking._id}`;
+    const updated = await api(bookingPath, {
+      method: 'PUT',
+      cookie: userCookie,
+      body: { passengerName: 'Ali Khan', seats: 2 },
+    });
+    assert.equal(updated.status, 200);
+    assert.equal((await api(bookingPath, { method: 'DELETE', cookie: userCookie })).status, 200);
+    assert.equal((await api(`/api/trips/${trip._id}`, { method: 'DELETE', cookie: adminCookie })).status, 200);
+
+    let events = [];
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const response = await api('/api/audit', { cookie: adminCookie });
+      assert.equal(response.status, 200);
+      events = response.data.events;
+      if (events.length >= 5) break;
+      await delay(50);
+    }
+
+    assert.deepEqual(events.map((event) => `${event.actor} ${event.action} ${event.status}`).sort(), [
+      'admin trip.delete 200',
+      'test booking.cancel 200',
+      'test booking.create 201',
+      'test booking.create 409',
+      'test booking.update 200',
+    ]);
+    assert.deepEqual(events.map((event) => event.createdAt), events.map((event) => event.createdAt).sort().reverse());
+    assert.deepEqual(Object.keys(events[0]).sort(), ['_id', 'action', 'actor', 'createdAt', 'status']);
   });
 
   it('returns popular upcoming routes and filters trips by route and bus class', async () => {

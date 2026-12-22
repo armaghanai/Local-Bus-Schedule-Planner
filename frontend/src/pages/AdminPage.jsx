@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../api/client.js';
 import TripManifest from '../components/TripManifest.jsx';
+import RecentActivity from '../components/RecentActivity.jsx';
 
 export default function AdminPage() {
   const [routes, setRoutes] = useState([]);
@@ -363,6 +364,7 @@ export default function AdminPage() {
           </div>
         )}
       </section>
+      <RecentActivity />
       {manifestTrip && (
         <TripManifest trip={manifestTrip} onClose={() => setManifestTrip(null)} />
       )}
