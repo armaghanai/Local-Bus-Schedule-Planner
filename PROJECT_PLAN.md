@@ -3,15 +3,15 @@
 **Course:** Web Engineering (5th Semester)  
 **Team Members:** Armaghan Mahmood Shams, Hamza, Ahmed  
 **Base Stack (Extending Assignment 3):** React (Vite), Express REST API, MongoDB Atlas + Mongoose, `HttpOnly` JWT Cookies, `bcryptjs`, `zod`, Docker + Render  
-**Timeline:** 2–3 Months (aligned to Viva 1, Report, Viva 2, and Final Submission)
+**Sprint Window:** **Tonight → Tomorrow Night (~24–36 Hours)**
 
 ---
 
-## 1. Project Purpose & Scope
+## 1. Project Purpose & Core Rules Preserved
 
-This project extends the Assignment 3 **Local Bus Schedule Planner (MERN)** into a production-ready group product while preserving the core user problem: helping inter-city passengers search upcoming buses, reserve seats within fair limits, and manage their bookings reliably.
+This project extends Assignment 3's **Local Bus Schedule Planner (MERN)** into a cohesive group product with visible, demo-ready workflows built in a fast 24–36 hour sprint.
 
-### Core Rules Preserved from Assignment 3
+### Carry-Forward Rules (Must Stay Intact)
 - Authenticated access via `HttpOnly` JWT cookies (`401` when unauthenticated).
 - `1–4` seats per booking (`422` on invalid input) and max `5` active upcoming bookings per user (`409` on 6th).
 - No duplicate booking for the same `userId + tripId` (`409` + unique compound index).
@@ -20,87 +20,74 @@ This project extends the Assignment 3 **Local Bus Schedule Planner (MERN)** into
 
 ---
 
-## 2. Planned Modules & Improvements
+## 2. Visible Modules to Build (High-Impact & Fast)
 
-### Module 1 — Concurrency-Safe Booking & Seat Selection
-- **Problem Solved:** In Assignment 3, two users booking the last 2 seats at the exact same millisecond could pass the `remainingSeats` check before either `Booking.create()` finished.
-- **Improvements:**
-  - **Atomic Seat Reservation:** Use MongoDB transactions (replica set / Atlas) or an atomic `Trip.findOneAndUpdate` conditional decrement (`bookedSeats + seats <= capacity`) so concurrent `Promise.all` requests never overbook a bus (`409 Conflict` for the losing request).
-  - **Interactive Seat Map:** Store `bookedSeatNumbers: [Number]` on `Trip` and `seatNumbers: [Number]` on `Booking` so passengers can pick specific seats (e.g., `12A`, `12B` or `1..40`) with real-time taken/available visual states.
-
-### Module 2 — Printable E-Ticket & Boarding Pass System
-- **Problem Solved:** Passengers currently see a booking row in **My Bookings**, but have no formal ticket to save, print, or verify at boarding.
-- **Improvements:**
-  - **Unique Ticket Code & Verification:** Generate a unique `ticketCode` (e.g., `FM-2026-8F3K2A`) and QR/verification payload on booking creation.
-  - **Print-Ready Boarding Pass View (`/tickets/:bookingId`):** Clean React ticket view styled with `@media print` CSS (hides navbar/buttons, formats a crisp boarding pass with passenger name, `ticketCode`, route, departure time, seat numbers, bus class, fare total, and QR code) so `window.print()` or **Save as PDF** works cleanly.
-  - **Ticket Verification Endpoint (`GET /api/tickets/verify/:ticketCode`):** Allows admin/conductor accounts to verify a ticket's validity and mark it as `checkedIn` (`PATCH /api/tickets/:ticketCode/checkin`).
-
-### Module 3 — Passenger Search, Filters & Accessibility UX
-- **Improvements:**
-  - **Multi-criteria Filtering & Persistence:** Filter by origin, destination, date, bus class, and price ceiling, with `localStorage` sort persistence (`departure`, `fare`, `duration`).
-  - **Clear Feedback & Error States:** Confirmation dialogs before cancelling bookings, loading skeletons, empty-state guidance, and ARIA/keyboard accessibility across forms, modals, and tables.
-
-### Module 4 — Admin Fleet Operations & Route Analytics
-- **Improvements:**
-  - **Trip Management (`POST`, `PUT`, `DELETE /api/trips/:id`):** Admins can create, update fares/capacity/departure times, or cancel upcoming trips.
-  - **Passenger Manifest & Check-In:** View booked passengers and seat numbers per trip (`GET /api/admin/trips/:id/manifest`) and verify/check in tickets.
-  - **Route Occupancy & Revenue Summary:** Enhanced `/api/admin/summary` with route-level occupancy %, revenue totals, and visual progress bars.
-
-### Module 5 — Security Hardening, Automated Tests & Deployment
-- **Improvements:**
-  - **Security:** `helmet` HTTP security headers, `express-rate-limit` on `/api/auth/login` and `/api/auth/register`, strict `zod` validation, and sanitized error responses.
-  - **Tests:** Extend `backend/tests/` with **concurrency race-condition tests** (firing parallel `POST /api/bookings` requests for the final seats), **ticket generation/verification/check-in tests**, and **frontend smoke tests**.
-  - **Deployment:** Multi-stage `Dockerfile` deployed on Render with MongoDB Atlas, `.env.example` kept current, and secrets excluded from Git.
+1. **Printable / PDF E-Ticket Modal:**  
+   Displays a unique `ticketCode` (e.g., `FM-2026-8F3K2A`), passenger name, seats, origin/destination, departure time, total fare, and a QR/reference block styled with `@media print` CSS for clean `window.print()` / Save-as-PDF output.
+2. **Live Seat-Map / Capacity Meter:**  
+   Compact occupancy progress bar on every trip card (e.g., `36 / 40 booked`) paired with low-seat warning pills (e.g., `"Only 2 left"`) and `"Sold Out"` state.
+3. **Booking Limit & Cutoff Indicators:**  
+   Visual `X / 5` active-trips progress meter in **My Bookings**, plus a departure countdown / lock badge on trips approaching departure cutoff.
+4. **Route Filter Chips & Comparison Badges:**  
+   One-click filter chips for `busType` (`Standard`, `Executive`, `Executive Plus`) and popular city pairs, plus automatic `"Cheapest"` and `"Fastest"` badges on the matching search results.
+5. **Admin Occupancy Bars & Sold-Out Counter:**  
+   Horizontal per-route occupancy bars, a **Departed vs. Upcoming** trip toggle, and a **Sold Out** trip KPI counter on `/admin`.
+6. **Concurrency Conflict & Sync Toasts:**  
+   Atomic MongoDB seat-reservation check (`409 Conflict` when seats fill up concurrently) paired with an inline toast/banner (*"Seats just filled up — refreshing availability"*), automatic trip-card refresh, and a retry control.
+7. **Recent Activity / Audit Strip:**  
+   Read-only live feed (backed by a lightweight `AuditLog` collection) showing recent booking creates, edits, cancellations, admin trip deletions, and `409` conflict events.
+8. **Inline Edit-Booking Fare Delta Preview *(Extra)*:**  
+   When editing seat count in **My Bookings**, show the live fare change (e.g., `Rs. 2,400 → Rs. 3,600`) before saving.
+9. **Cancel Confirmation Modal *(Extra)*:**  
+   Lightweight confirmation modal before `DELETE /api/bookings/:id` so users don't cancel a trip by accident.
+10. **Admin Trip Passenger Manifest Modal *(Extra)*:**  
+    Click any trip in `/admin` to view its booked passengers, seat counts, and `ticketCode`s in a read-only table.
 
 ---
 
-## 3. Team Division (3 Members)
+## 3. Team Division (3 Members, Separate Branches)
 
-Each member owns a complete vertical slice (backend API + frontend UI + automated tests) so everyone has traceable GitHub commits, PRs, and full-stack understanding for Viva 1 and Viva 2.
+Each member owns a vertical slice (backend + frontend + tests) on **their own separate branch**:
 
-| Member | Branch Name | Owned Modules & Deliverables |
+| Member | Branch Name | Assigned Visible Modules & Backend Work |
 | :--- | :--- | :--- |
-| **Armaghan** | `armaghan/concurrency-booking` | **Concurrency-Safe Booking Engine & Seat Allocation:** Atomic seat reservation / MongoDB transaction logic, `seatNumbers` schema updates, interactive seat-picker UI component, concurrency race-condition tests (`Promise.all`), and Docker/Render deployment maintenance. |
-| **Hamza** | `hamza/ticketing-print` | **Printable E-Ticket & Verification System:** `ticketCode` generation on booking, `GET /api/bookings/:id/ticket`, `GET /api/tickets/verify/:code`, `PATCH /api/tickets/:code/checkin`, `/tickets/:id` printable boarding pass page with `@media print` CSS + QR code, and ticket API tests. |
-| **Ahmed** | `ahmed/admin-ux-security` | **Admin Manifest, UX, Accessibility & Security:** `PUT /api/trips/:id`, per-trip passenger manifest & check-in UI on `AdminPage`, enhanced search filters/empty states/ARIA accessibility, `helmet` + rate-limiting middleware, and admin/security tests. |
+| **Armaghan** | `armaghan/concurrency-booking` | **Concurrency & Capacity Slice:** Atomic seat-reservation logic + `Promise.all` concurrency test (`backend/tests/`), **Concurrency Conflict & Sync Toasts** (auto-refresh + retry), **Live Seat-Map / Capacity Meter** (`36 / 40 booked`, `"Only 2 left"`), and Docker/Render deployment. |
+| **Hamza** | `hamza/ticketing-print` | **Ticketing & Passenger Flow Slice:** `ticketCode` generation on booking + ticket verification endpoint, **Printable / PDF E-Ticket Modal** (`@media print` + QR/reference block), **Booking Limit (`X / 5` meter) & Cutoff Indicators**, **Inline Fare Delta Preview**, and **Cancel Confirmation Modal**. |
+| **Ahmed** | `ahmed/admin-ux-security` | **Admin, Search UX & Audit Slice:** **Route Filter Chips & `"Cheapest"` / `"Fastest"` Badges**, **Admin Occupancy Bars, Sold-Out Counter & Departed/Upcoming Toggle**, **Trip Passenger Manifest Modal**, **Recent Activity / Audit Strip** (`AuditLog` model + `GET /api/audit`), plus `helmet` / rate-limit hardening. |
 
 ---
 
 ## 4. Git Branching & Collaboration Rules
 
-To keep individual contributions clear and traceable for the **Individual Contributions (15 marks)** assessment:
-
-1. **Separate Branches Required:**
-   - `main` (or `project`) is the protected integration branch — **do not push directly to it**.
-   - **Armaghan** works on `armaghan/concurrency-booking`
-   - **Hamza** works on `hamza/ticketing-print`
-   - **Ahmed** works on `ahmed/admin-ux-security`
-2. **Issues & Pull Requests:**
-   - Create a GitHub Issue for each task/sub-feature before coding.
-   - Open a Pull Request from your personal branch into the integration branch, reference the Issue (`Closes #12`), and get at least **one teammate review** before merging.
-3. **Clean Commit History & Security:**
-   - Write clear, descriptive human commit messages explaining what changed and why.
-   - Never commit `.env`, API keys, MongoDB credentials, or `node_modules/`. Keep `.env.example` updated.
-   - Cite any reused assets/libraries in `README.md` and document AI assistance transparently.
+1. **Work on Separate Branches Only:**
+   - Do **not** commit directly to `main` or `assign3` integration head without a PR/merge.
+   - **Armaghan** → `armaghan/concurrency-booking`
+   - **Hamza** → `hamza/ticketing-print`
+   - **Ahmed** → `ahmed/admin-ux-security`
+2. **Traceable History:**
+   - Open a GitHub Issue per module, commit with clear human messages, and merge via Pull Request (`Closes #<issue>`) with teammate review.
+   - Keep `.env`, credentials, and `node_modules/` out of Git; keep `backend/.env.example` updated.
+   - Cite reused assets in `README.md` and disclose AI assistance.
 
 ---
 
-## 5. 2–3 Month Milestone Plan
+## 5. 24–36 Hour Sprint Schedule (Tonight → Tomorrow Night)
 
-| Phase | Timing | Focus | Assessment Alignment |
-| :--- | :--- | :--- | :--- |
-| **Phase 1: Proposal & Design** | Weeks 1–2 | Finalize scope, ER/schema diagram, REST API contract, data-flow diagram, and GitHub Issues/branches. | **Viva 1 (10 marks)** |
-| **Phase 2: Core Modules** | Weeks 3–6 | Each member implements their vertical slice on their own branch (concurrency booking, printable tickets, admin manifest & security). | **Individual Contributions (15 marks)** |
-| **Phase 3: Integration & Testing** | Weeks 7–9 | Merge PRs, resolve conflicts, run concurrency + ticket + role tests, audit mobile responsiveness & accessibility, deploy to Render. | **Final Code (15) + Working Website (20)** |
-| **Phase 4: Report & Viva Prep** | Weeks 10–12 | Write concept-mapping report with architecture/data-flow diagrams, test evidence, and conduct mock viva walkthroughs. | **Report (20) + Viva 2 (20)** |
+| Window | Goal | Owner(s) |
+| :--- | :--- | :--- |
+| **Tonight (Hours 1–3)** | Create branches (`armaghan/...`, `hamza/...`, `ahmed/...`), update `Booking` (`ticketCode`) & `AuditLog` schemas, and lock API contract. | All 3 |
+| **Tonight (Hours 4–8)** | Build core slices: atomic booking + concurrency toast (Armaghan), E-ticket modal + `X/5` meter (Hamza), filter chips + admin bars + audit strip (Ahmed). | Parallel on separate branches |
+| **Tomorrow Morning (Hours 9–14)** | Write/run `npm test` (concurrency `Promise.all`, ticket code, admin/audit tests), merge PRs into integration branch, resolve conflicts. | All 3 |
+| **Tomorrow Afternoon (Hours 15–20)** | End-to-end UI check (desktop + mobile + print-to-PDF), deploy Docker image to Render, seed MongoDB Atlas, capture screenshots. | Armaghan + All |
+| **Tomorrow Night (Hours 21–24)** | Update `README.md` + concept-mapping report summary, verify live Render URL, and rehearse Viva walkthrough. | All 3 |
 
 ---
 
 ## 6. Assessment Checklist (100 Marks / 40% Course Weight)
 
-- [ ] **Individual Contributions (15):** Traceable commits, PRs, issues, and code ownership per member (`armaghan/...`, `hamza/...`, `ahmed/...`).
-- [ ] **Viva 1 (10):** Clear user roles, added features, data model, HTTP/API design, and member responsibilities.
-- [ ] **Report (20):** Maps course concepts (REST, HTTP status codes, async/await, validation, auth/RBAC, concurrency, accessibility, testing) to exact code paths with diagrams.
-- [ ] **Viva 2 (20):** Every member can trace any workflow end-to-end and handle a live code modification.
-- [ ] **Final Code & Repo (15):** Clean README, `.env.example`, seed script, automated tests, and zero leaked secrets.
-- [ ] **Working Website (20):** Deployed/runnable responsive app verified end-to-end across all workflows.
+- [ ] **Individual Contributions (15):** Separate branches, traceable commits, PRs, and issues for Armaghan, Hamza, and Ahmed.
+- [ ] **Viva 1 (10):** Clear scope, added visible modules, data model, and member roles.
+- [ ] **Report (20):** Maps course concepts (REST, status codes, async/await, validation, RBAC, concurrency, print CSS, testing) to exact code paths.
+- [ ] **Viva 2 (20):** Every member can trace any feature end-to-end.
+- [ ] **Final Code & Repo (15):** Clean README, `.env.example`, seed data, passing `npm test`, zero leaked secrets.
+- [ ] **Working Website (20):** Live/runnable responsive app with all visible modules working end-to-end.
