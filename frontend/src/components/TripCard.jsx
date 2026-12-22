@@ -24,27 +24,46 @@ export default function TripCard({ trip, onBook }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const soldOut = trip.remainingSeats <= 0;
+  const capacity = trip.capacity ?? 40;
+  const booked = trip.bookedSeats ?? Math.max(0, capacity - (trip.remainingSeats ?? capacity));
+  const remaining = trip.remainingSeats ?? Math.max(0, capacity - booked);
+  const occupancyPct = Math.min(100, Math.round((booked / capacity) * 100));
+
+  const soldOut = remaining <= 0;
+  const lowSeats = !soldOut && remaining <= 5;
   const seatPillClass = soldOut
     ? 'pill-soldout'
-    : trip.remainingSeats <= 5
+    : lowSeats
       ? 'pill-low'
       : 'pill-seats';
+
+  const fillClass = soldOut || occupancyPct >= 90
+    ? 'is-critical'
+    : occupancyPct >= 70 || lowSeats
+      ? 'is-warning'
+      : '';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setSubmitting(true);
     try {
-      await onBook({
-        tripId: trip._id,
-        passengerName: passengerName.trim(),
-        seats: Number(seats),
-      });
+      await onBook(
+        {
+          tripId: trip._id,
+          passengerName: passengerName.trim(),
+          seats: Number(seats),
+        },
+        trip
+      );
       setPassengerName('');
       setSeats(1);
       setOpen(false);
     } catch (err) {
+      if (err.code === 'SEAT_CONFLICT' && typeof err.data?.remainingSeats === 'number') {
+        const nextMax = Math.max(1, err.data.remainingSeats);
+        if (seats > nextMax) setSeats(nextMax);
+      }
       setError(err.message || 'Could not complete booking.');
     } finally {
       setSubmitting(false);
@@ -63,7 +82,11 @@ export default function TripCard({ trip, onBook }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <span className="pill pill-class">{trip.busType}</span>
           <span className={`pill ${seatPillClass}`}>
-            {soldOut ? 'Sold Out' : `${trip.remainingSeats} seats left`}
+            {soldOut
+              ? 'Sold Out'
+              : lowSeats
+                ? `Only ${remaining} left`
+                : `${remaining} seats left`}
           </span>
           <span className="trip-price">Rs. {trip.fare.toLocaleString()}</span>
         </div>
@@ -73,7 +96,18 @@ export default function TripCard({ trip, onBook }) {
         <span>Departs: {formatDateTime(trip.departureAt)}</span>
         <span>Duration: {formatDuration(trip.durationMins)}</span>
         <span>Bus: {trip.busType}</span>
-        <span>Capacity: {trip.capacity}</span>
+      </div>
+
+      <div className="capacity-meter" aria-label={`${booked} of ${capacity} seats booked`}>
+        <div className="capacity-header">
+          <span>
+            Seat Occupancy: <strong>{booked} / {capacity} booked</strong>
+          </span>
+          <span>{occupancyPct}% full</span>
+        </div>
+        <div className="capacity-bar">
+          <div className={`capacity-fill ${fillClass}`} style={{ width: `${occupancyPct}%` }} />
+        </div>
       </div>
 
       {!open ? (
@@ -104,12 +138,12 @@ export default function TripCard({ trip, onBook }) {
             aria-label="Seats"
           >
             {[1, 2, 3, 4].map((n) => (
-              <option key={n} value={n} disabled={n > trip.remainingSeats}>
+              <option key={n} value={n} disabled={n > remaining}>
                 {n} {n === 1 ? 'seat' : 'seats'}
               </option>
             ))}
           </select>
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
+          <button type="submit" className="btn btn-primary" disabled={submitting || soldOut}>
             {submitting ? 'Booking...' : 'Confirm Booking'}
           </button>
           <button
