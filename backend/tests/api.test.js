@@ -278,5 +278,18 @@ describe('Assignment 3 API verification', () => {
       },
     });
     assert.equal(tooMany.status, 409);
+
+    const booked = await api('/api/bookings', {
+      method: 'POST',
+      cookie: userCookie,
+      body: { tripId: createdTrip.data.trip._id, passengerName: 'Grace', seats: 2 },
+    });
+    assert.equal(booked.status, 201);
+
+    const summary = await api('/api/admin/summary', { cookie: adminCookie });
+    assert.equal(summary.status, 200);
+    assert.equal(summary.data.totals.soldOutTrips, 1);
+    const route = summary.data.routes.find((entry) => entry.destination === 'Islamabad');
+    assert.equal(route.occupancyPct, 100);
   });
 });

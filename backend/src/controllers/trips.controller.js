@@ -131,12 +131,14 @@ export async function adminSummary(_req, res, next) {
 
     const bookedMap = new Map(bookingsByTrip.map((b) => [b._id.toString(), b.bookedSeats]));
     const routeMap = new Map();
+    let soldOutTrips = 0;
 
     for (const trip of trips) {
       const key = `${trip.origin} → ${trip.destination}`;
       const booked = bookedMap.get(trip._id.toString()) || 0;
       const cap = trip.capacity ?? 40;
       const revenue = booked * trip.fare;
+      if (booked >= cap) soldOutTrips += 1;
 
       if (!routeMap.has(key)) {
         routeMap.set(key, {
@@ -175,7 +177,7 @@ export async function adminSummary(_req, res, next) {
       { totalTrips: 0, totalCapacity: 0, totalBookedSeats: 0, totalRevenue: 0 }
     );
 
-    return res.json({ routes, totals });
+    return res.json({ routes, totals: { ...totals, soldOutTrips } });
   } catch (err) {
     return next(err);
   }

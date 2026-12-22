@@ -10,6 +10,7 @@ export default function AdminPage() {
     totalRevenue: 0,
   });
   const [trips, setTrips] = useState([]);
+  const [showDeparted, setShowDeparted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -31,7 +32,7 @@ export default function AdminPage() {
     try {
       const [summaryRes, tripsRes] = await Promise.all([
         apiRequest('/api/admin/summary'),
-        apiRequest('/api/trips?includePast=false'),
+        apiRequest('/api/trips?includePast=true'),
       ]);
       setRoutes(summaryRes.routes || []);
       setTotals(summaryRes.totals || {});
@@ -89,6 +90,10 @@ export default function AdminPage() {
       setError(err.message || 'Failed to delete trip.');
     }
   };
+
+  const now = Date.now();
+  const visibleTrips = trips.filter((trip) => (new Date(trip.departureAt) <= now) === showDeparted);
+  if (showDeparted) visibleTrips.reverse();
 
   return (
     <div className="page-container">
@@ -221,6 +226,10 @@ export default function AdminPage() {
                 </div>
               </div>
               <div className="kpi-card">
+                <div className="kpi-label">Sold Out Trips</div>
+                <div className="kpi-value">{totals.soldOutTrips || 0}</div>
+              </div>
+              <div className="kpi-card">
                 <div className="kpi-label">Overall Occupancy</div>
                 <div className="kpi-value">
                   {totals.totalCapacity
@@ -256,7 +265,16 @@ export default function AdminPage() {
                       <td>
                         {r.bookedSeats} / {r.totalCapacity}
                       </td>
-                      <td>{r.occupancyPct}%</td>
+                      <td>
+                        <div className="admin-occupancy">
+                          <progress
+                            aria-label={`${r.route} occupancy`}
+                            max="100"
+                            value={r.occupancyPct}
+                          />
+                          <span>{r.occupancyPct}%</span>
+                        </div>
+                      </td>
                       <td>Rs. {r.estimatedRevenue.toLocaleString()}</td>
                     </tr>
                   ))}
@@ -268,47 +286,73 @@ export default function AdminPage() {
       </section>
 
       <section className="card">
-        <h2>Manage Upcoming Trips ({trips.length})</h2>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>Route</th>
-                <th>Departure</th>
-                <th>Seats Left</th>
-                <th>Fare</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {trips.map((t) => (
-                <tr key={t._id}>
-                  <td>
-                    <strong>{t.code}</strong>
-                  </td>
-                  <td>
-                    {t.origin} → {t.destination}
-                  </td>
-                  <td>{new Date(t.departureAt).toLocaleString()}</td>
-                  <td>
-                    {t.remainingSeats} / {t.capacity}
-                  </td>
-                  <td>Rs. {t.fare.toLocaleString()}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="btn btn-danger"
-                      onClick={() => handleDelete(t._id, t.code)}
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <h2>Manage Trips</h2>
+        <div className="quick-filters admin-trip-filters" role="group" aria-label="Trip status">
+          <button
+            type="button"
+            className="filter-chip"
+            aria-pressed={!showDeparted}
+            onClick={() => setShowDeparted(false)}
+          >
+            Upcoming
+          </button>
+          <button
+            type="button"
+            className="filter-chip"
+            aria-pressed={showDeparted}
+            onClick={() => setShowDeparted(true)}
+          >
+            Departed
+          </button>
         </div>
+        {loading && <p>Loading trips...</p>}
+        {!loading && !error && visibleTrips.length === 0 && (
+          <p>No {showDeparted ? 'departed' : 'upcoming'} trips.</p>
+        )}
+        {!loading && visibleTrips.length > 0 && (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Route</th>
+                  <th>Departure</th>
+                  <th>Seats Left</th>
+                  <th>Fare</th>
+                  {!showDeparted && <th>Action</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {visibleTrips.map((t) => (
+                  <tr key={t._id}>
+                    <td>
+                      <strong>{t.code}</strong>
+                    </td>
+                    <td>
+                      {t.origin} → {t.destination}
+                    </td>
+                    <td>{new Date(t.departureAt).toLocaleString()}</td>
+                    <td>
+                      {t.remainingSeats} / {t.capacity}
+                    </td>
+                    <td>Rs. {t.fare.toLocaleString()}</td>
+                    {!showDeparted && (
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-danger"
+                          onClick={() => handleDelete(t._id, t.code)}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </div>
   );
