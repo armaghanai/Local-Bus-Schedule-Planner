@@ -151,8 +151,8 @@ Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (
 
 | Method & Path | Access | Status Codes | Purpose |
 | :--- | :--- | :--- | :--- |
-| `POST /api/auth/register` | Public | `201`, `409`, `422` | Register a new `user` account |
-| `POST /api/auth/login` | Public | `200`, `401`, `422` | Sign in and set `HttpOnly` JWT cookie |
+| `POST /api/auth/register` | Public | `201`, `409`, `422`, `429` | Register a new `user` account |
+| `POST /api/auth/login` | Public | `200`, `401`, `422`, `429` | Sign in and set `HttpOnly` JWT cookie |
 | `POST /api/auth/logout` | Public | `200` | Clear auth cookie |
 | `GET /api/auth/me` | Auth | `200`, `401` | Return current authenticated user |
 | `GET /api/trips` | Auth | `200`, `401`, `422` | Search/sort upcoming trips with `remainingSeats` |
@@ -160,10 +160,14 @@ Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (
 | `POST /api/trips` | Admin | `201`, `401`, `403`, `409`, `422` | Create a new trip |
 | `DELETE /api/trips/:id` | Admin | `200`, `401`, `403`, `404` | Delete a trip and its bookings |
 | `GET /api/admin/summary` | Admin | `200`, `401`, `403` | Route occupancy % & estimated revenue table |
+| `GET /api/trips/:id/manifest` | Admin | `200`, `400`, `401`, `403`, `404` | List passengers, seat counts, and available ticket codes for a trip |
+| `GET /api/audit` | Admin | `200`, `401`, `403` | Read the 15 latest booking events, trip deletions, and conflicts |
 | `GET /api/bookings` | Auth | `200`, `401` | List current user's active bookings |
 | `POST /api/bookings` | Auth | `201`, `401`, `404`, `409`, `422` | Book `1..4` seats on an upcoming trip |
 | `PUT /api/bookings/:id` | Auth | `200`, `401`, `404`, `409`, `422` | Update passenger name or seats |
 | `DELETE /api/bookings/:id` | Auth | `200`, `401`, `404` | Cancel own booking |
+
+The API returns `429` with `Retry-After` after 240 requests per minute from an IP. Sign-in and registration have separate 15-minute limits of 30 failed sign-ins and 10 registration attempts. The limits are tracked per running server process.
 
 ---
 
@@ -178,3 +182,4 @@ The root [Dockerfile](Dockerfile) builds the React (`frontend/`) bundle and serv
 
 - Reused visual assets (`bus.png`, `map.jpeg`, `location.png`, `location_prem.png`) are stored in `frontend/public/img/` from the earlier assignment assets.
 - AI coding assistance was used to scaffold and verify the MERN implementation; all business rules, schemas, and API tests were reviewed and verified locally.
+- AI coding assistance was also used for the search filters, admin dashboard, audit feed, API hardening, and page transitions.
