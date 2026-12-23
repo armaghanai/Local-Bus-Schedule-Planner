@@ -183,3 +183,12 @@ The root [Dockerfile](Dockerfile) builds the React (`frontend/`) bundle and serv
 - Reused visual assets (`bus.png`, `map.jpeg`, `location.png`, `location_prem.png`) are stored in `frontend/public/img/` from the earlier assignment assets.
 - AI coding assistance was used to scaffold and verify the MERN implementation; all business rules, schemas, and API tests were reviewed and verified locally.
 - AI coding assistance was also used for the search filters, admin dashboard, audit feed, API hardening, and page transitions.
+
+## Ticketing and passenger flow (Hamza)
+
+- Each booking gets a unique `ticketCode` (`FM-YYYY-XXXXXX`). Older bookings get one when first listed.
+- `GET /api/tickets/:code` (owner or admin): `200`, `401`, `404`, `422`.
+- My Bookings: printable e-ticket with QR code, `X / 5` meter, fare difference preview, cancel confirmation.
+- Departure countdown in the last 24 hours; booking, editing and cancelling lock at departure.
+- Tests: `backend/tests/ticketing.test.js`.
+- QR codes are generated with the `qrcode` npm package (MIT). Built with AI assistance.

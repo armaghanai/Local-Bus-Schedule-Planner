@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import BookingLimitMeter from '../components/BookingLimitMeter.jsx';
 import BookingRow from '../components/BookingRow.jsx';
 
 export default function MyBookingsPage() {
@@ -60,7 +61,7 @@ export default function MyBookingsPage() {
           }}
         >
           <h2>
-            My Active Bookings ({bookings.length} / {maxBookings})
+            My Active Bookings
           </h2>
           <Link to="/" className="btn btn-primary">
             Book Another Trip
@@ -70,6 +71,8 @@ export default function MyBookingsPage() {
         <p style={{ marginTop: 0, color: 'var(--muted)', fontSize: '0.92rem' }}>
           Only upcoming departures appear here. Departed trips are locked and hidden automatically.
         </p>
+
+        {!loading && !error && <BookingLimitMeter used={bookings.length} max={maxBookings} />}
 
         {feedback && <div className="alert alert-success">{feedback}</div>}
         {error && <div className="alert alert-error">{error}</div>}
