@@ -21,8 +21,7 @@ export default function SearchPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
-  const [refreshCount, setRefreshCount] = useState(0);
-  const latestTripRequest = useRef(0);
+  const [conflictToast, setConflictToast] = useState(null);
 
   useEffect(() => {
     localStorage.setItem(SORT_STORAGE_KEY, sort);
@@ -68,15 +67,30 @@ export default function SearchPage() {
     };
   }, [loadTrips, refreshCount]);
 
-  const handleBook = async (payload) => {
+  const handleBook = async (payload, trip) => {
     setFeedback('');
-    await apiRequest('/api/bookings', {
-      method: 'POST',
-      body: payload,
-    });
-    setFeedback('Booking confirmed! Check My Bookings to review or edit.');
-    setRefreshCount((count) => count + 1);
-    await refreshBookingCount();
+    setConflictToast(null);
+    try {
+      await apiRequest('/api/bookings', {
+        method: 'POST',
+        body: payload,
+      });
+      setFeedback('Booking confirmed! Check My Bookings to review or edit.');
+      await Promise.all([loadTrips(), refreshBookingCount()]);
+    } catch (err) {
+      if (err.status === 409) {
+        // Sync live seat counts immediately when a concurrent booking or cap conflict happens
+        await loadTrips();
+        setConflictToast({
+          tripCode: trip?.code || 'Bus',
+          message:
+            err.code === 'SEAT_CONFLICT'
+              ? `${err.message} Availability has been refreshed.`
+              : err.message,
+        });
+      }
+      throw err;
+    }
   };
 
   const handleReset = () => {
@@ -205,6 +219,25 @@ export default function SearchPage() {
         )}
       </section>
 
+      {conflictToast && (
+        <div className="sync-toast" role="alert">
+          <div>
+            <strong>{conflictToast.tripCode} sync notice:</strong> {conflictToast.message}
+          </div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button type="button" className="btn btn-secondary" onClick={loadTrips}>
+              Refresh Seats
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setConflictToast(null)}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
       {feedback && <div className="alert alert-success">{feedback}</div>}
       {error && <div className="alert alert-error">{error}</div>}
 

@@ -1,7 +1,9 @@
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, data = {}) {
     super(message);
     this.status = status;
+    this.code = data.code || null;
+    this.data = data;
   }
 }
 
@@ -21,7 +23,7 @@ export async function apiRequest(path, options = {}) {
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    throw new ApiError(res.status, data.error || `Request failed (${res.status})`);
+    throw new ApiError(res.status, data.error || `Request failed (${res.status})`, data);
   }
 
   return data;

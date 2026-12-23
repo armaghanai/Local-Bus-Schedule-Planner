@@ -47,13 +47,25 @@ This project extends Assignment 3's **Local Bus Schedule Planner (MERN)** into a
 
 ## 3. Team Division (3 Members, Separate Branches)
 
-Each member owns a vertical slice (backend + frontend + tests) on **their own separate branch**:
+Every one of the **10 modules** (including all 3 extra modules) is explicitly assigned to a single owner on **their own separate branch**:
 
-| Member | Branch Name | Assigned Visible Modules & Backend Work |
-| :--- | :--- | :--- |
-| **Armaghan** | `armaghan/concurrency-booking` | **Concurrency & Capacity Slice:** Atomic seat-reservation logic + `Promise.all` concurrency test (`backend/tests/`), **Concurrency Conflict & Sync Toasts** (auto-refresh + retry), **Live Seat-Map / Capacity Meter** (`36 / 40 booked`, `"Only 2 left"`), and Docker/Render deployment. |
-| **Hamza** | `hamza/ticketing-print` | **Ticketing & Passenger Flow Slice:** `ticketCode` generation on booking + ticket verification endpoint, **Printable / PDF E-Ticket Modal** (`@media print` + QR/reference block), **Booking Limit (`X / 5` meter) & Cutoff Indicators**, **Inline Fare Delta Preview**, and **Cancel Confirmation Modal**. |
-| **Ahmed** | `ahmed/admin-ux-security` | **Admin, Search UX & Audit Slice:** **Route Filter Chips & `"Cheapest"` / `"Fastest"` Badges**, **Admin Occupancy Bars, Sold-Out Counter & Departed/Upcoming Toggle**, **Trip Passenger Manifest Modal**, **Recent Activity / Audit Strip** (`AuditLog` model + `GET /api/audit`), plus `helmet` / rate-limit hardening. |
+### Armaghan — Branch: `armaghan/concurrency-booking`
+- **Module 2 — Live Seat-Map / Capacity Meter:** Compact occupancy progress bar (`36 / 40 booked`) and low-seat warning pills (`"Only 2 left"`, `"Sold Out"`).
+- **Module 6 — Concurrency Conflict & Sync Toasts:** Atomic MongoDB seat-reservation check (`409 Conflict`), `Promise.all` race-condition tests in `backend/tests/`, and inline *"Seats just filled up — refreshing availability"* banner with auto-refresh & retry.
+- **UI Polish**
+- **Deployment:** Multi-stage `Dockerfile` + Render deployment and MongoDB Atlas seeding.
+
+### Hamza — Branch: `hamza/ticketing-print`
+- **Module 1 — Printable / PDF E-Ticket Modal:** Unique `ticketCode` generation on booking, ticket verification endpoint, QR/reference block, and `@media print` CSS for `window.print()` / Save-as-PDF.
+- **Module 3 — Booking Limit & Cutoff Indicators:** `X / 5` active-trips progress meter in **My Bookings** plus departure countdown / lock badge near cutoff.
+- **Module 8 *(Extra)* — Inline Edit-Booking Fare Delta Preview:** Live fare change preview (`Rs. 2,400 → Rs. 3,600`) when editing seats before saving.
+- **Module 9 *(Extra)* — Cancel Confirmation Modal:** Confirmation dialog showing trip/seat summary before `DELETE /api/bookings/:id`.
+
+### Ahmed — Branch: `ahmed/admin-ux-security`
+- **Module 4 — Route Filter Chips & Comparison Badges:** One-click `busType` and city-pair filter chips plus automatic `"Cheapest"` and `"Fastest"` badges on search results.
+- **Module 5 — Admin Occupancy Bars & Sold-Out Counter:** Horizontal per-route occupancy bars, Departed vs. Upcoming toggle, and Sold Out trip KPI counter on `/admin`.
+- **Module 7 — Recent Activity / Audit Strip:** Lightweight `AuditLog` model, `GET /api/audit`, and read-only feed of creates, edits, cancellations, admin deletions, and `409` conflicts.
+- **Module 10 *(Extra)* — Admin Trip Passenger Manifest Modal & Security:** Read-only modal listing booked passengers, seats, and `ticketCode`s per trip, plus `helmet` and auth rate-limiting.
 
 ---
 
