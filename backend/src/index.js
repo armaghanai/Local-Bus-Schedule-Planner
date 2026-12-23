@@ -9,6 +9,7 @@ import { connectDB } from './config/db.js';
 import authRoutes from './routes/auth.routes.js';
 import tripsRoutes from './routes/trips.routes.js';
 import bookingsRoutes from './routes/bookings.routes.js';
+import ticketsRoutes from './routes/tickets.routes.js';
 import { adminSummary } from './controllers/trips.controller.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { errorHandler } from './middleware/error.js';
@@ -37,6 +38,7 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/trips', tripsRoutes);
   app.use('/api/bookings', bookingsRoutes);
+  app.use('/api/tickets', ticketsRoutes);
   app.get('/api/admin/summary', requireAuth, requireRole('admin'), adminSummary);
 
   // In production (Docker), serve the built Vite frontend from ../public

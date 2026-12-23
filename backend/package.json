@@ -7,7 +7,7 @@
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "seed": "node src/utils/seed.js",
-    "test": "node --test tests/api.test.js"
+    "test": "node --test --test-concurrency=1 tests/api.test.js tests/ticketing.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
