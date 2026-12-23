@@ -2,6 +2,7 @@ import { Booking } from '../models/Booking.js';
 import { Trip } from '../models/Trip.js';
 import { createBookingSchema, updateBookingSchema } from '../utils/validators.js';
 import { HttpError } from '../middleware/error.js';
+import { generateTicketCode } from '../utils/ticketCode.js';
 
 export const MAX_ACTIVE_BOOKINGS = 5;
 
@@ -24,12 +25,27 @@ export async function listMyBookings(req, res, next) {
       .populate('tripId')
       .lean();
 
+    // Give older bookings a ticket code the first time they are listed
+    await Promise.all(
+      bookings
+        .filter((b) => !b.ticketCode)
+        .map(async (b) => {
+          const updated = await Booking.findOneAndUpdate(
+            { _id: b._id, ticketCode: null },
+            { ticketCode: generateTicketCode(b.createdAt) },
+            { new: true }
+          );
+          b.ticketCode = updated?.ticketCode ?? (await Booking.findById(b._id))?.ticketCode;
+        })
+    );
+
     // Exclude bookings for departed or deleted trips
     const active = bookings
       .filter((b) => b.tripId && new Date(b.tripId.departureAt) > now)
       .sort((a, b) => new Date(a.tripId.departureAt) - new Date(b.tripId.departureAt))
       .map((b) => ({
         _id: b._id,
+        ticketCode: b.ticketCode,
         passengerName: b.passengerName,
         seats: b.seats,
         createdAt: b.createdAt,
@@ -97,6 +113,7 @@ export async function createBooking(req, res, next) {
     return res.status(201).json({
       booking: {
         _id: booking._id,
+        ticketCode: booking.ticketCode,
         passengerName: booking.passengerName,
         seats: booking.seats,
         createdAt: booking.createdAt,
@@ -144,6 +161,7 @@ export async function updateBooking(req, res, next) {
     return res.json({
       booking: {
         _id: booking._id,
+        ticketCode: booking.ticketCode,
         passengerName: booking.passengerName,
         seats: booking.seats,
         createdAt: booking.createdAt,
@@ -157,14 +175,17 @@ export async function updateBooking(req, res, next) {
 
 export async function deleteBooking(req, res, next) {
   try {
-    const booking = await Booking.findOneAndDelete({
-      _id: req.params.id,
-      userId: req.user.id,
-    });
-
+    const booking = await Booking.findOne({ _id: req.params.id, userId: req.user.id });
     if (!booking) {
       throw new HttpError(404, 'Booking not found.');
     }
+
+    const trip = await Trip.findById(booking.tripId);
+    if (trip && trip.departureAt <= new Date()) {
+      throw new HttpError(409, 'Departed bookings cannot be cancelled.');
+    }
+
+    await booking.deleteOne();
 
     return res.json({ message: 'Booking cancelled.', id: booking._id.toString() });
   } catch (err) {

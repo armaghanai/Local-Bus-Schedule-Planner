@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import ConfirmModal from './ConfirmModal.jsx';
+import TicketModal from './TicketModal.jsx';
+import DepartureBadge, { useNow } from './DepartureBadge.jsx';
 
 export default function BookingRow({ booking, onUpdate, onDelete }) {
   const [editing, setEditing] = useState(false);
@@ -7,7 +10,13 @@ export default function BookingRow({ booking, onUpdate, onDelete }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const [showTicket, setShowTicket] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
   const { trip } = booking;
+  const now = useNow();
+  const departed = new Date(trip.departureAt) <= now;
+  const newFare = trip.fare * seats;
   const totalFare = (trip?.fare || 0) * booking.seats;
 
   const handleSave = async (e) => {
@@ -32,8 +41,10 @@ export default function BookingRow({ booking, onUpdate, onDelete }) {
     setBusy(true);
     try {
       await onDelete(booking._id);
+      setConfirming(false);
     } catch (err) {
       setError(err.message || 'Could not cancel booking.');
+      setConfirming(false);
       setBusy(false);
     }
   };
@@ -65,7 +76,9 @@ export default function BookingRow({ booking, onUpdate, onDelete }) {
         <span>Passenger: {booking.passengerName}</span>
         <span>Seats: {booking.seats}</span>
         <span>Bus: {trip?.busType}</span>
+        <span>Ticket: {booking.ticketCode}</span>
       </div>
+      <DepartureBadge departureAt={trip.departureAt} />
 
       {editing ? (
         <form className="inline-book-form" onSubmit={handleSave}>
@@ -84,7 +97,17 @@ export default function BookingRow({ booking, onUpdate, onDelete }) {
               </option>
             ))}
           </select>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          <p className="fare-preview" role="status">
+            {seats === booking.seats ? (
+              <>Fare stays Rs. {totalFare.toLocaleString()}</>
+            ) : (
+              <>
+                Rs. {totalFare.toLocaleString()} → <strong>Rs. {newFare.toLocaleString()}</strong> (
+                {newFare > totalFare ? '+' : '−'}Rs. {Math.abs(newFare - totalFare).toLocaleString()})
+              </>
+            )}
+          </p>
+          <button type="submit" className="btn btn-primary" disabled={busy || departed}>
             {busy ? 'Saving...' : 'Save'}
           </button>
           <button
@@ -102,10 +125,13 @@ export default function BookingRow({ booking, onUpdate, onDelete }) {
         </form>
       ) : (
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-primary" onClick={() => setShowTicket(true)}>
+            View ticket
+          </button>
           <button
             type="button"
             className="btn btn-secondary"
-            disabled={busy}
+            disabled={busy || departed}
             onClick={() => setEditing(true)}
           >
             Edit Booking
@@ -113,15 +139,28 @@ export default function BookingRow({ booking, onUpdate, onDelete }) {
           <button
             type="button"
             className="btn btn-danger"
-            disabled={busy}
-            onClick={handleCancelBooking}
+            disabled={busy || departed}
+            onClick={() => setConfirming(true)}
           >
-            {busy ? 'Cancelling...' : 'Cancel Booking'}
+            Cancel Booking
           </button>
         </div>
       )}
 
       {error && <div className="alert alert-error">{error}</div>}
+
+      {showTicket && <TicketModal booking={booking} onClose={() => setShowTicket(false)} />}
+      {confirming && (
+        <ConfirmModal
+          title="Cancel this booking?"
+          message={`${booking.seats} seat(s) on ${trip.code}, ${trip.origin} → ${trip.destination}. This cannot be undone.`}
+          confirmLabel="Cancel booking"
+          keepLabel="Keep booking"
+          busy={busy}
+          onConfirm={handleCancelBooking}
+          onClose={() => setConfirming(false)}
+        />
+      )}
     </article>
   );
 }
