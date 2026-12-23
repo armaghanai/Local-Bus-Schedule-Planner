@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import DepartureBadge, { useNow } from './DepartureBadge.jsx';
 
 function formatDateTime(iso) {
   const d = new Date(iso);
@@ -25,6 +26,8 @@ export default function TripCard({ trip, onBook }) {
   const [error, setError] = useState('');
 
   const soldOut = trip.remainingSeats <= 0;
+  const now = useNow();
+  const departed = new Date(trip.departureAt) <= now;
   const seatPillClass = soldOut
     ? 'pill-soldout'
     : trip.remainingSeats <= 5
@@ -75,16 +78,17 @@ export default function TripCard({ trip, onBook }) {
         <span>Bus: {trip.busType}</span>
         <span>Capacity: {trip.capacity}</span>
       </div>
+      <DepartureBadge departureAt={trip.departureAt} />
 
       {!open ? (
         <div>
           <button
             type="button"
             className="btn btn-primary"
-            disabled={soldOut}
+            disabled={soldOut || departed}
             onClick={() => setOpen(true)}
           >
-            {soldOut ? 'Sold Out' : 'Book Seat'}
+            {departed ? 'Departed' : soldOut ? 'Sold Out' : 'Book Seat'}
           </button>
         </div>
       ) : (
@@ -109,7 +113,7 @@ export default function TripCard({ trip, onBook }) {
               </option>
             ))}
           </select>
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
+          <button type="submit" className="btn btn-primary" disabled={submitting || departed}>
             {submitting ? 'Booking...' : 'Confirm Booking'}
           </button>
           <button
