@@ -155,8 +155,15 @@ Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (
 | `POST /api/auth/login` | Public | `200`, `401`, `422`, `429` | Sign in and set `HttpOnly` JWT cookie |
 | `POST /api/auth/logout` | Public | `200` | Clear auth cookie |
 | `GET /api/auth/me` | Auth | `200`, `401` | Return current authenticated user |
-| `GET /api/trips` | Auth | `200`, `401`, `422` | Search/sort upcoming trips with `remainingSeats` |
+| `GET /api/trips` | Auth | `200`, `401`, `422` | Search/sort upcoming trips (`origin`, `destination`, `date`, `timeWindow`, `q`, `busType`, `sort`) with `remainingSeats` and `fareNote` |
 | `GET /api/trips/meta/cities` | Auth | `200`, `401` | Distinct origin/destination cities |
+| `GET /api/saved-trips` | Auth | `200`, `401` | List current user's bookmarked/saved trips |
+| `POST /api/saved-trips/:tripId` | Auth | `201`, `401`, `404` | Save/bookmark a trip |
+| `DELETE /api/saved-trips/:tripId` | Auth | `200`, `401` | Remove a trip from saved trips |
+| `GET /api/disruptions` | Auth | `200`, `401` | List active service disruption notices (admins can pass `?all=true`) |
+| `POST /api/disruptions` | Admin | `201`, `401`, `403`, `422` | Publish a service disruption notice |
+| `PATCH /api/disruptions/:id` | Admin | `200`, `401`, `403`, `404`, `422` | Resolve, reopen, or update a disruption notice |
+| `DELETE /api/disruptions/:id` | Admin | `200`, `401`, `403`, `404` | Delete a disruption notice |
 | `POST /api/trips` | Admin | `201`, `401`, `403`, `409`, `422` | Create a new trip |
 | `DELETE /api/trips/:id` | Admin | `200`, `401`, `403`, `404` | Delete a trip and its bookings |
 | `GET /api/admin/summary` | Admin | `200`, `401`, `403` | Route occupancy % & estimated revenue table |
@@ -168,6 +175,24 @@ Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (
 | `DELETE /api/bookings/:id` | Auth | `200`, `401`, `404` | Cancel own booking |
 
 The API returns `429` with `Retry-After` after 240 requests per minute from an IP. Sign-in and registration have separate 15-minute limits of 30 failed sign-ins and 10 registration attempts. The limits are tracked per running server process.
+
+---
+
+## Core Web Engineering Concepts
+
+- **Data Parsing:** `backend/src/data/sample-dataset.json` supplies the sample schedule, fare notes, and disruption notices. `backend/src/utils/datasetParser.js` (`parseSampleDataset`) reads, validates (via `zod`), normalizes relative `dayOffset` + `HH:MM` departure times into `Date` objects, and isolates malformed rows without crashing imports.
+- **Search / Filter API:** `GET /api/trips` supports multi-criteria filtering (`origin`, `destination`, `date`, `timeWindow` for morning/afternoon/evening/night, keyword `q`, `busType`) and sorting (`departure`, `fare`, `duration`).
+- **HTTP:** RESTful endpoints with semantic methods (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`), explicit status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `422`, `429`), `HttpOnly` JWT cookies, `helmet` security headers, and `RateLimit` / `Retry-After` headers.
+- **Persistence:** MongoDB + Mongoose models (`User`, `Trip`, `Booking`, `SavedTrip`, `Disruption`, `AuditLog`) persist accounts, schedules, seat reservations, bookmarked trips, and disruption notices; `localStorage` persists the user's preferred trip sort order across sessions.
+- **Asynchronous UI:** React pages (`SearchPage`, `SavedTripsPage`, `TimetablePage`, `MyBookingsPage`, `AdminPage`) use `fetch` (`apiRequest`), loading/error states, optimistic/async save toggles, and a request-sequence guard (`latestTripRequest`) to prevent stale search responses from overwriting newer filters.
+
+## Limitations & Known Constraints
+
+- **Supplied Sample Dataset (No Live Telemetry):** Routes, departure times, fares, and service disruption notices come from a supplied sample JSON dataset (`backend/src/data/sample-dataset.json`) and admin edits rather than a live GTFS/GPS bus feed.
+- **Local Timezone Assumption:** Seeded `HH:MM` departure times are resolved relative to the server's local timezone (`resolveRelativeDate`).
+- **In-Memory Rate Limiting:** `express-rate-limit` counters are stored per running Node.js process rather than in a distributed store like Redis.
+- **No Payment Gateway:** Fares and fare notes are informational; bookings reserve seats without processing real financial transactions.
+- **Authentication Scope:** All schedule and disruption endpoints require an authenticated session (`401` when signed out), matching the course's authenticated-planner specification.
 
 ---
 

@@ -10,9 +10,11 @@ config/*.local.php
 
 # Node & build artifacts
 node_modules/
-server/node_modules/
-client/node_modules/
-client/dist/
+backend/node_modules/
+frontend/node_modules/
+frontend/dist/
+
+backend/data/
 
 # Editor and OS files
 .vscode/

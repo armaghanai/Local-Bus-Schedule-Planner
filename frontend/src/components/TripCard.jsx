@@ -18,11 +18,20 @@ function formatDuration(mins) {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-export default function TripCard({ trip, onBook, cheapest, fastest }) {
+export default function TripCard({
+  trip,
+  onBook,
+  cheapest,
+  fastest,
+  isSaved = false,
+  onToggleSave,
+  disruptions = [],
+}) {
   const [open, setOpen] = useState(false);
   const [passengerName, setPassengerName] = useState('');
   const [seats, setSeats] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const capacity = trip.capacity ?? 40;
@@ -103,6 +112,18 @@ export default function TripCard({ trip, onBook, cheapest, fastest }) {
         <span>Bus: {trip.busType}</span>
       </div>
 
+      {trip.fareNote && (
+        <div className="fare-note">
+          <strong>Fare note:</strong> {trip.fareNote}
+        </div>
+      )}
+
+      {disruptions.length > 0 && (
+        <div className="trip-disruption-note" role="status">
+          <strong>Notice:</strong> {disruptions[0].title} — {disruptions[0].message}
+        </div>
+      )}
+
       <div className="capacity-meter" aria-label={`${booked} of ${capacity} seats booked`}>
         <div className="capacity-header">
           <span>
@@ -117,7 +138,7 @@ export default function TripCard({ trip, onBook, cheapest, fastest }) {
       <DepartureBadge departureAt={trip.departureAt} />
 
       {!open ? (
-        <div>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
           <button
             type="button"
             className="btn btn-primary"
@@ -126,6 +147,24 @@ export default function TripCard({ trip, onBook, cheapest, fastest }) {
           >
             {departed ? 'Departed' : soldOut ? 'Sold Out' : 'Book Seat'}
           </button>
+          {onToggleSave && (
+            <button
+              type="button"
+              className={`btn btn-secondary ${isSaved ? 'btn-saved' : ''}`}
+              disabled={saving}
+              aria-pressed={isSaved}
+              onClick={async () => {
+                setSaving(true);
+                try {
+                  await onToggleSave(trip._id, isSaved);
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              {saving ? 'Saving...' : isSaved ? '★ Saved' : '☆ Save Trip'}
+            </button>
+          )}
         </div>
       ) : (
         <form className="inline-book-form" onSubmit={handleSubmit}>

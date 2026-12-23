@@ -2,9 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import TripCard from '../components/TripCard.jsx';
+import DisruptionBanner from '../components/DisruptionBanner.jsx';
 
 const SORT_STORAGE_KEY = 'bus_planner_sort';
 const BUS_TYPES = ['Standard', 'Executive', 'Executive Plus'];
+const TIME_WINDOWS = [
+  { value: 'morning', label: 'Morning (05:00–11:59)' },
+  { value: 'afternoon', label: 'Afternoon (12:00–16:59)' },
+  { value: 'evening', label: 'Evening (17:00–20:59)' },
+  { value: 'night', label: 'Night (21:00–04:59)' },
+];
 
 export default function SearchPage() {
   const { refreshBookingCount } = useAuth();
@@ -14,10 +21,14 @@ export default function SearchPage() {
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
   const [date, setDate] = useState('');
+  const [timeWindow, setTimeWindow] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [busType, setBusType] = useState('');
   const [sort, setSort] = useState(() => localStorage.getItem(SORT_STORAGE_KEY) || 'departure');
 
   const [trips, setTrips] = useState([]);
+  const [savedTripIds, setSavedTripIds] = useState(() => new Set());
+  const [disruptions, setDisruptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -36,6 +47,14 @@ export default function SearchPage() {
         setPopularRoutes(data.popularRoutes || []);
       })
       .catch(() => setCities([]));
+
+    apiRequest('/api/disruptions')
+      .then((data) => setDisruptions(data.disruptions || []))
+      .catch(() => setDisruptions([]));
+
+    apiRequest('/api/saved-trips')
+      .then((data) => setSavedTripIds(new Set(data.savedTripIds || [])))
+      .catch(() => setSavedTripIds(new Set()));
   }, []);
 
   const loadTrips = useCallback(async () => {
@@ -47,6 +66,8 @@ export default function SearchPage() {
       if (origin) params.set('origin', origin);
       if (destination) params.set('destination', destination);
       if (date) params.set('date', date);
+      if (timeWindow) params.set('timeWindow', timeWindow);
+      if (searchQuery.trim()) params.set('q', searchQuery.trim());
       if (busType) params.set('busType', busType);
       if (sort) params.set('sort', sort);
 
@@ -60,7 +81,7 @@ export default function SearchPage() {
     } finally {
       if (requestId === latestTripRequest.current) setLoading(false);
     }
-  }, [origin, destination, date, busType, sort]);
+  }, [origin, destination, date, timeWindow, searchQuery, busType, sort]);
 
   useEffect(() => {
     loadTrips();
@@ -95,10 +116,29 @@ export default function SearchPage() {
     }
   };
 
+  const handleToggleSave = async (tripId, currentlySaved) => {
+    setFeedback('');
+    if (currentlySaved) {
+      await apiRequest(`/api/saved-trips/${tripId}`, { method: 'DELETE' });
+      setSavedTripIds((prev) => {
+        const next = new Set(prev);
+        next.delete(tripId);
+        return next;
+      });
+      setFeedback('Removed trip from Saved Trips.');
+    } else {
+      await apiRequest(`/api/saved-trips/${tripId}`, { method: 'POST' });
+      setSavedTripIds((prev) => new Set(prev).add(tripId));
+      setFeedback('Trip saved! View it anytime in Saved Trips.');
+    }
+  };
+
   const handleReset = () => {
     setOrigin('');
     setDestination('');
     setDate('');
+    setTimeWindow('');
+    setSearchQuery('');
     setBusType('');
   };
 
@@ -118,6 +158,8 @@ export default function SearchPage() {
           </div>
         </div>
       </section>
+
+      <DisruptionBanner disruptions={disruptions} />
 
       <section className="card">
         <h2>Search & Filter Trips</h2>
@@ -157,6 +199,33 @@ export default function SearchPage() {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="timeWindow">Departure Time</label>
+            <select
+              id="timeWindow"
+              value={timeWindow}
+              onChange={(e) => setTimeWindow(e.target.value)}
+            >
+              <option value="">Any time</option>
+              {TIME_WINDOWS.map((w) => (
+                <option key={w.value} value={w.value}>
+                  {w.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor="searchQuery">Keyword / Route</label>
+            <input
+              id="searchQuery"
+              type="text"
+              placeholder="e.g. FM-05, M-2, student"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
 
@@ -243,25 +312,42 @@ export default function SearchPage() {
       {feedback && <div className="alert alert-success">{feedback}</div>}
       {error && <div className="alert alert-error">{error}</div>}
 
+      <section className="card fare-policy-card">
+        <h2>Fare Notes & Policy</h2>
+        <ul className="fare-policy-list">
+          <li><strong>Standard:</strong> Base fare with 15 kg luggage allowance and climate-controlled seating.</li>
+          <li><strong>Executive:</strong> Includes 20 kg luggage, extra legroom, and complimentary bottled water.</li>
+          <li><strong>Executive Plus:</strong> Includes 25 kg luggage, onboard Wi-Fi, and refreshment box.</li>
+          <li><strong>Concessions:</strong> 10% student/senior discount available at terminal counters with valid ID.</li>
+        </ul>
+      </section>
+
       <section className="card">
         <h2>Upcoming Departures ({trips.length})</h2>
         {loading ? (
           <p style={{ color: 'var(--muted)' }}>Loading available trips...</p>
         ) : !error && (trips.length === 0 ? (
           <div className="alert alert-info">
-            No upcoming buses match your filters. Try clearing the date or city selection.
+            No upcoming buses match your filters. Try clearing the date, time window, or city selection.
           </div>
         ) : (
           <div className="trips-grid">
-            {trips.map((trip) => (
-              <TripCard
-                key={trip._id}
-                trip={trip}
-                onBook={handleBook}
-                cheapest={trip.fare === cheapestFare}
-                fastest={trip.durationMins === fastestDuration}
-              />
-            ))}
+            {trips.map((trip) => {
+              const routeKey = `${trip.origin} → ${trip.destination}`;
+              const tripDisruptions = disruptions.filter((d) => d.route === routeKey);
+              return (
+                <TripCard
+                  key={trip._id}
+                  trip={trip}
+                  onBook={handleBook}
+                  cheapest={trip.fare === cheapestFare}
+                  fastest={trip.durationMins === fastestDuration}
+                  isSaved={savedTripIds.has(trip._id)}
+                  onToggleSave={handleToggleSave}
+                  disruptions={tripDisruptions}
+                />
+              );
+            })}
           </div>
         ))}
       </section>

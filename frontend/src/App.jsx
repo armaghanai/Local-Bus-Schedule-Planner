@@ -6,6 +6,7 @@ import Navbar from './components/Navbar.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import SearchPage from './pages/SearchPage.jsx';
 import TimetablePage from './pages/TimetablePage.jsx';
+import SavedTripsPage from './pages/SavedTripsPage.jsx';
 import MyBookingsPage from './pages/MyBookingsPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
 
@@ -86,6 +87,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <TimetablePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/saved"
+            element={
+              <ProtectedRoute>
+                <SavedTripsPage />
               </ProtectedRoute>
             }
           />

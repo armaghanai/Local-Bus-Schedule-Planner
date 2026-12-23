@@ -31,6 +31,12 @@ export default function Navbar() {
             Timetable
           </NavLink>
           <NavLink
+            to="/saved"
+            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+          >
+            Saved Trips
+          </NavLink>
+          <NavLink
             to="/bookings"
             className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
           >

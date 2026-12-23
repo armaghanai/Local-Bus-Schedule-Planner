@@ -1,7 +1,18 @@
 import { Trip } from '../models/Trip.js';
 import { Booking } from '../models/Booking.js';
+import { SavedTrip } from '../models/SavedTrip.js';
 import { createTripSchema, tripQuerySchema } from '../utils/validators.js';
 import { HttpError } from '../middleware/error.js';
+
+function matchesTimeWindow(date, windowName) {
+  if (!windowName) return true;
+  const hour = new Date(date).getHours();
+  if (windowName === 'morning') return hour >= 5 && hour < 12;
+  if (windowName === 'afternoon') return hour >= 12 && hour < 17;
+  if (windowName === 'evening') return hour >= 17 && hour < 21;
+  if (windowName === 'night') return hour >= 21 || hour < 5;
+  return true;
+}
 
 const SORT_MAP = {
   departure: { departureAt: 1 },
@@ -63,8 +74,17 @@ export async function listTrips(req, res, next) {
       };
     }
 
+    if (query.q) {
+      const escaped = query.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const rx = new RegExp(escaped, 'i');
+      filter.$or = [{ code: rx }, { origin: rx }, { destination: rx }, { fareNote: rx }];
+    }
+
     const sortSpec = SORT_MAP[query.sort] || SORT_MAP.departure;
-    const trips = await Trip.find(filter).sort(sortSpec).lean();
+    const rawTrips = await Trip.find(filter).sort(sortSpec).lean();
+    const trips = query.timeWindow
+      ? rawTrips.filter((t) => matchesTimeWindow(t.departureAt, query.timeWindow))
+      : rawTrips;
 
     const tripIds = trips.map((t) => t._id);
     const seatSums = await Booking.aggregate([
@@ -129,7 +149,10 @@ export async function deleteTrip(req, res, next) {
       throw new HttpError(404, 'Trip not found.');
     }
 
-    await Booking.deleteMany({ tripId: trip._id });
+    await Promise.all([
+      Booking.deleteMany({ tripId: trip._id }),
+      SavedTrip.deleteMany({ tripId: trip._id }),
+    ]);
     return res.json({ message: 'Trip deleted.', id: trip._id.toString() });
   } catch (err) {
     return next(err);

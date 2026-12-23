@@ -1,15 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../api/client.js';
+import DisruptionBanner from '../components/DisruptionBanner.jsx';
 
 export default function TimetablePage() {
   const [trips, setTrips] = useState([]);
+  const [disruptions, setDisruptions] = useState([]);
   const [cityFilter, setCityFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    apiRequest('/api/trips')
-      .then((data) => setTrips(data.trips || []))
+    Promise.all([
+      apiRequest('/api/trips'),
+      apiRequest('/api/disruptions').catch(() => ({ disruptions: [] })),
+    ])
+      .then(([tripsRes, disruptionsRes]) => {
+        setTrips(tripsRes.trips || []);
+        setDisruptions(disruptionsRes.disruptions || []);
+      })
       .catch((err) => setError(err.message || 'Could not load timetable.'))
       .finally(() => setLoading(false));
   }, []);
@@ -27,6 +35,7 @@ export default function TimetablePage() {
 
   return (
     <div className="page-container">
+      <DisruptionBanner disruptions={disruptions} />
       <section className="card">
         <h2>Full Upcoming Timetable</h2>
         <div className="field" style={{ maxWidth: '340px', marginBottom: '16px' }}>
@@ -57,6 +66,7 @@ export default function TimetablePage() {
                   <th>Duration</th>
                   <th>Class</th>
                   <th>Fare</th>
+                  <th>Fare Notes</th>
                   <th>Seats Left</th>
                 </tr>
               </thead>
@@ -80,6 +90,9 @@ export default function TimetablePage() {
                     <td>{t.durationMins} mins</td>
                     <td>{t.busType}</td>
                     <td>Rs. {t.fare.toLocaleString()}</td>
+                    <td style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>
+                      {t.fareNote || 'Standard terminal policy'}
+                    </td>
                     <td>
                       {t.remainingSeats > 0 ? `${t.remainingSeats} / ${t.capacity}` : 'Sold Out'}
                     </td>

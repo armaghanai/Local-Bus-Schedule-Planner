@@ -35,6 +35,12 @@ const tripSchema = new mongoose.Schema(
       required: true,
       min: 1,
     },
+    fareNote: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 200,
+    },
     busType: {
       type: String,
       enum: ['Standard', 'Executive', 'Executive Plus'],

@@ -13,6 +13,8 @@ import tripsRoutes from './routes/trips.routes.js';
 import bookingsRoutes from './routes/bookings.routes.js';
 import ticketsRoutes from './routes/tickets.routes.js';
 import auditRoutes from './routes/audit.routes.js';
+import disruptionsRoutes from './routes/disruptions.routes.js';
+import savedTripsRoutes from './routes/savedTrips.routes.js';
 import { adminSummary } from './controllers/trips.controller.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { errorHandler } from './middleware/error.js';
@@ -73,6 +75,8 @@ export function createApp() {
   app.use('/api/bookings', bookingsRoutes);
   app.use('/api/tickets', ticketsRoutes);
   app.use('/api/audit', auditRoutes);
+  app.use('/api/disruptions', disruptionsRoutes);
+  app.use('/api/saved-trips', savedTripsRoutes);
   app.get('/api/admin/summary', requireAuth, requireRole('admin'), adminSummary);
 
   // In production (Docker), serve the built Vite frontend from ../public

@@ -12,6 +12,7 @@ export default function AdminPage() {
     totalRevenue: 0,
   });
   const [trips, setTrips] = useState([]);
+  const [disruptions, setDisruptions] = useState([]);
   const [showDeparted, setShowDeparted] = useState(false);
   const [manifestTrip, setManifestTrip] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -25,21 +26,31 @@ export default function AdminPage() {
     departureAt: '',
     durationMins: 180,
     fare: 1500,
+    fareNote: '',
     busType: 'Executive',
     capacity: 40,
+  });
+
+  const [disruptionForm, setDisruptionForm] = useState({
+    title: '',
+    route: '',
+    severity: 'warning',
+    message: '',
   });
 
   const loadAdminData = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const [summaryRes, tripsRes] = await Promise.all([
+      const [summaryRes, tripsRes, disruptionsRes] = await Promise.all([
         apiRequest('/api/admin/summary'),
         apiRequest('/api/trips?includePast=true'),
+        apiRequest('/api/disruptions?all=true'),
       ]);
       setRoutes(summaryRes.routes || []);
       setTotals(summaryRes.totals || {});
       setTrips(tripsRes.trips || []);
+      setDisruptions(disruptionsRes.disruptions || []);
     } catch (err) {
       setError(err.message || 'Failed to load admin dashboard.');
     } finally {
@@ -73,6 +84,7 @@ export default function AdminPage() {
         departureAt: '',
         durationMins: 180,
         fare: 1500,
+        fareNote: '',
         busType: 'Executive',
         capacity: 40,
       });
@@ -91,6 +103,52 @@ export default function AdminPage() {
       await loadAdminData();
     } catch (err) {
       setError(err.message || 'Failed to delete trip.');
+    }
+  };
+
+  const handleCreateDisruption = async (e) => {
+    e.preventDefault();
+    setError('');
+    setFeedback('');
+    try {
+      await apiRequest('/api/disruptions', {
+        method: 'POST',
+        body: disruptionForm,
+      });
+      setFeedback(`Published service disruption notice "${disruptionForm.title}".`);
+      setDisruptionForm({ title: '', route: '', severity: 'warning', message: '' });
+      await loadAdminData();
+    } catch (err) {
+      setError(err.message || 'Failed to publish disruption notice.');
+    }
+  };
+
+  const handleToggleDisruption = async (item) => {
+    setError('');
+    setFeedback('');
+    try {
+      await apiRequest(`/api/disruptions/${item._id}`, {
+        method: 'PATCH',
+        body: { active: !item.active },
+      });
+      setFeedback(
+        `Marked "${item.title}" as ${item.active ? 'resolved' : 'active'}.`
+      );
+      await loadAdminData();
+    } catch (err) {
+      setError(err.message || 'Failed to update disruption notice.');
+    }
+  };
+
+  const handleDeleteDisruption = async (item) => {
+    setError('');
+    setFeedback('');
+    try {
+      await apiRequest(`/api/disruptions/${item._id}`, { method: 'DELETE' });
+      setFeedback(`Deleted disruption notice "${item.title}".`);
+      await loadAdminData();
+    } catch (err) {
+      setError(err.message || 'Failed to delete disruption notice.');
     }
   };
 
@@ -200,6 +258,18 @@ export default function AdminPage() {
               value={form.capacity}
               onChange={(e) => setForm({ ...form, capacity: e.target.value })}
               required
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="fare-note">Fare Note (Optional)</label>
+            <input
+              id="fare-note"
+              type="text"
+              placeholder="e.g. 20kg luggage + snack box"
+              maxLength={200}
+              value={form.fareNote}
+              onChange={(e) => setForm({ ...form, fareNote: e.target.value })}
             />
           </div>
 
@@ -364,6 +434,109 @@ export default function AdminPage() {
           </div>
         )}
       </section>
+      <section className="card">
+        <h2>Service Disruption Notices</h2>
+        <form className="form-grid" onSubmit={handleCreateDisruption}>
+          <div className="field">
+            <label htmlFor="dis-title">Notice Title</label>
+            <input
+              id="dis-title"
+              type="text"
+              placeholder="M-2 Fog Delay"
+              value={disruptionForm.title}
+              onChange={(e) => setDisruptionForm({ ...disruptionForm, title: e.target.value })}
+              required
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="dis-route">Affected Route</label>
+            <input
+              id="dis-route"
+              type="text"
+              placeholder="Rawalpindi → Lahore"
+              value={disruptionForm.route}
+              onChange={(e) => setDisruptionForm({ ...disruptionForm, route: e.target.value })}
+              required
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="dis-sev">Severity</label>
+            <select
+              id="dis-sev"
+              value={disruptionForm.severity}
+              onChange={(e) => setDisruptionForm({ ...disruptionForm, severity: e.target.value })}
+            >
+              <option value="info">Info</option>
+              <option value="warning">Warning</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+          <div className="field" style={{ gridColumn: '1 / -1' }}>
+            <label htmlFor="dis-msg">Message</label>
+            <input
+              id="dis-msg"
+              type="text"
+              placeholder="Describe the delay, detour, or gate change..."
+              value={disruptionForm.message}
+              onChange={(e) => setDisruptionForm({ ...disruptionForm, message: e.target.value })}
+              required
+            />
+          </div>
+          <div className="field">
+            <button type="submit" className="btn btn-primary">
+              Publish Notice
+            </button>
+          </div>
+        </form>
+
+        {disruptions.length > 0 && (
+          <div className="table-wrap" style={{ marginTop: '16px' }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Severity</th>
+                  <th>Route</th>
+                  <th>Title & Message</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {disruptions.map((d) => (
+                  <tr key={d._id}>
+                    <td>
+                      <span className={`pill pill-severity-${d.severity}`}>{d.severity}</span>
+                    </td>
+                    <td>{d.route}</td>
+                    <td>
+                      <strong>{d.title}</strong>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>{d.message}</div>
+                    </td>
+                    <td>{d.active ? 'Active' : 'Resolved'}</td>
+                    <td style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => handleToggleDisruption(d)}
+                      >
+                        {d.active ? 'Resolve' : 'Reopen'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger"
+                        onClick={() => handleDeleteDisruption(d)}
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
       <RecentActivity />
       {manifestTrip && (
         <TripManifest trip={manifestTrip} onClose={() => setManifestTrip(null)} />
