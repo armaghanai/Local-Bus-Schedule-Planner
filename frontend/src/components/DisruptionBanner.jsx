@@ -16,9 +16,6 @@ export default function DisruptionBanner({ disruptions = [] }) {
       <div className="disruption-header">
         <div>
           <strong>Service Disruption Notices ({disruptions.length})</strong>
-          <span className="disruption-sub">
-            Live operational advisories from the supplied schedule dataset
-          </span>
         </div>
         <button
           type="button"

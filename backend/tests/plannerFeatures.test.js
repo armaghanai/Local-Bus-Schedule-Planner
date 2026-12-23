@@ -196,4 +196,9 @@ describe('Planner Features: Time Search, Fare Notes, Saved Trips & Disruptions',
     });
     assert.equal(delRes.status, 200);
   });
+
+  it('seeds 75 sample bookings when includeBookings is enabled', async () => {
+    const result = await seedDatabase({ includeBookings: true });
+    assert.equal(result.bookings.length, 75);
+  });
 });

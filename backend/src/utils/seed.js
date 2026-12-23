@@ -9,6 +9,7 @@ import { Booking } from '../models/Booking.js';
 import { SavedTrip } from '../models/SavedTrip.js';
 import { Disruption } from '../models/Disruption.js';
 import { loadSampleDataset } from './datasetParser.js';
+import { generateTicketCode } from './ticketCode.js';
 
 const DEMO_USERS = [
   { username: 'test', password: 'test123', role: 'user' },
@@ -21,7 +22,78 @@ const DEMO_USERS = [
   { username: 'admin', password: 'admin123', role: 'admin' },
 ];
 
-export async function seedDatabase() {
+const SAMPLE_PASSENGERS = [
+  'Ahsan Raza',
+  'Zainab Tariq',
+  'Bilal Ahmed',
+  'Fatima Noor',
+  'Usman Ghani',
+  'Hira Siddiqui',
+  'Hamza Khalid',
+  'Ayesha Malik',
+  'Saad Mahmood',
+  'Mariam Javed',
+  'Talha Farooq',
+  'Sana Iqbal',
+  'Omar Hayat',
+  'Nadia Nawaz',
+  'Faisal Qureshi',
+  'Komal Butt',
+  'Imran Sheikh',
+  'Rabia Aslam',
+  'Daniyal Mirza',
+  'Mahnoor Khan',
+];
+
+async function seedSampleBookings(trips, targetCount = 75) {
+  const passwordHash = await bcrypt.hash('pass1234', 10);
+  const passengerUsers = await User.insertMany(
+    SAMPLE_PASSENGERS.map((name, i) => ({
+      username: `passenger${i + 1}`,
+      passwordHash,
+      role: 'user',
+    }))
+  );
+
+  const tripSeatTotals = new Map(trips.map((t) => [t._id.toString(), 0]));
+  const bookingDocs = [];
+
+  for (let i = 0; i < passengerUsers.length && bookingDocs.length < targetCount; i += 1) {
+    const user = passengerUsers[i];
+    const fullName = SAMPLE_PASSENGERS[i];
+    // Spread 4 bookings per passenger across distinct trips so each stays under the 5-booking cap
+    for (let slot = 0; slot < 4 && bookingDocs.length < targetCount; slot += 1) {
+      const trip = trips[(i * 3 + slot * 5) % trips.length];
+      const tripKey = trip._id.toString();
+      const usedSeats = tripSeatTotals.get(tripKey) || 0;
+      const available = (trip.capacity ?? 40) - usedSeats;
+      if (available <= 0) continue;
+
+      const seats = Math.min(available, ((i + slot) % 3) + 1);
+      tripSeatTotals.set(tripKey, usedSeats + seats);
+
+      bookingDocs.push({
+        userId: user._id,
+        tripId: trip._id,
+        passengerName: fullName,
+        seats,
+        ticketCode: generateTicketCode(),
+      });
+    }
+  }
+
+  const createdBookings = await Booking.insertMany(bookingDocs);
+
+  await Promise.all(
+    Array.from(tripSeatTotals.entries())
+      .filter(([, count]) => count > 0)
+      .map(([tripId, count]) => Trip.findByIdAndUpdate(tripId, { bookedSeats: count }))
+  );
+
+  return createdBookings;
+}
+
+export async function seedDatabase({ includeBookings = false } = {}) {
   await Promise.all([
     Booking.deleteMany({}),
     SavedTrip.deleteMany({}),
@@ -48,7 +120,14 @@ export async function seedDatabase() {
   const createdDisruptions =
     parsedDisruptions.length > 0 ? await Disruption.insertMany(parsedDisruptions) : [];
 
-  return { users: createdUsers, trips: createdTrips, disruptions: createdDisruptions };
+  const createdBookings = includeBookings ? await seedSampleBookings(createdTrips, 75) : [];
+
+  return {
+    users: createdUsers,
+    trips: createdTrips,
+    disruptions: createdDisruptions,
+    bookings: createdBookings,
+  };
 }
 
 const isDirectRun =
@@ -57,9 +136,9 @@ const isDirectRun =
 if (isDirectRun) {
   connectDB()
     .then(async () => {
-      const { users, trips, disruptions } = await seedDatabase();
+      const { users, trips, disruptions, bookings } = await seedDatabase({ includeBookings: true });
       console.log(
-        `Seeded ${users.length} users (7 user + 1 admin), ${trips.length} trips, and ${disruptions.length} service disruption notices.`
+        `Seeded ${users.length} demo users, ${trips.length} trips, ${disruptions.length} disruptions, and ${bookings.length} sample bookings.`
       );
       process.exit(0);
     })

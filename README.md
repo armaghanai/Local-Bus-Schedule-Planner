@@ -1,80 +1,89 @@
 # Local Bus Schedule Planner (Project 25)
 
-***Note: Switch to `assign1` for Assignment 1 (client-side), `assign2` for Assignment 2 (PHP/SQLite), or `assign3` (current) for Assignment 3 (MERN).***
+***Note: Switch to `assign1` for Assignment 1 (client-side), `assign2` for Assignment 2 (PHP/SQLite), `assign3` for Assignment 3 (MERN base), or `main` (current) for the Final Group Project.***
 
-A full-stack inter-city bus schedule planner built with **MongoDB Atlas, Express, React (Vite), and Node.js**. Log in with `HttpOnly` JWT cookies, search upcoming departures with live seat availability, book up to 5 active trips, edit or cancel bookings, and manage routes from an admin-only view.
+A full-stack inter-city bus schedule planner built with the **MERN** stack (**MongoDB Atlas, Express, React 19 + Vite, and Node.js**). Sign in with `HttpOnly` JWT cookies, search upcoming departures by route, date, bus class, time window, and keyword, view fare notes and live service disruption notices, bookmark trips in **Saved Trips**, book up to 5 active trips with printable QR e-tickets, and manage schedules, disruptions, and passenger manifests from an admin-only dashboard.
 
 **Course:** Web Engineering (5th Semester)  
-**Project Number:** 25  
-**Author:** Armaghan Mahmood Shams  
-**Tech Stack:** MongoDB Atlas + Mongoose, Express, React (Vite), Node.js, `bcryptjs`, `jsonwebtoken`, `zod` 
-**URL:** https://local-bus-schedule-planner.onrender.com/ 
+**Project Number:** 25 — Local Bus Schedule Planner  
+**Live URL (Render):** https://local-bus-schedule-planner.onrender.com/
 
-> Independent student project for educational purposes. Not affiliated with Faisal Movers. All routes, times, and fares are sample data.
+> Independent student project for educational purposes. Not affiliated with Faisal Movers. All routes, times, fares, and disruption notices are sample data.
 
 ---
 
-## What's New in Assignment 3
+## Group Members & Work Division
 
-Assignment 3 migrates the Assignment 2 PHP/SQLite application to a full **MERN** stack while preserving all carry-forward booking rules and adding minimal, targeted enhancements:
+| Member | Roll / ID | Branch | Assigned Modules & Responsibilities |
+| :--- | :--- | :--- | :--- |
+| **Armaghan Mahmood Shams** | `510059` | `project/armaghan` | Live seat-map & capacity meter, atomic concurrency booking check (`409 Conflict`) & sync toast, `Promise.all` race-condition tests, supplied sample dataset (`sample-dataset.json`) & parser (`datasetParser.js`), 75-booking seed script, Docker + Render deployment & MongoDB Atlas setup. |
+| **Ahmed Rehan Tauseef** | `531185` | `project/ahmed` | Route/bus-class filter chips & `"Cheapest"` / `"Fastest"` badges, route/time-window (`morning`/`afternoon`/`evening`/`night`) & keyword search, admin occupancy bars & sold-out KPI counter, `AuditLog` recent activity feed, passenger manifest modal, `helmet` & rate-limiting hardening. |
+| **Muhammad Hamza Khalid** | `501587` | `project/hamza` | Printable/PDF QR e-ticket modal (`FM-YYYY-XXXXXX` + `qrcode` + `@media print`), `GET /api/tickets/:code` verification, `X / 5` booking limit meter & departure countdown badge, inline fare-delta preview, cancel confirmation modal, **Saved Trips** bookmarking, **Fare Notes**, & **Service Disruption Notices** UI/API. |
 
-1. **MERN Architecture & Validation:** Replaced PHP/PDO/SQLite with **Express + Mongoose (MongoDB Atlas)** on the backend (`backend/`) and **React 19 + Vite + React Router** on the frontend (`frontend/`). All request bodies and query parameters are validated server-side with `zod`, with centralized error mapping (`422`, `409`, `404`, `403`, `401`, `400`).
-2. **Stateless `HttpOnly` JWT Cookie Auth:** Replaced PHP sessions with signed JWTs stored in `HttpOnly`, `SameSite=Lax` cookies (`POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`) and `bcryptjs` password hashing.
-3. **Role-Aware Access Control (`user` | `admin`):**
-   - Standard `user` accounts (`test`, `bob`, `carol`, `dave`, `erin`, `frank`, `grace`) can search trips, browse the timetable, and manage their own bookings.
-   - The `admin` account additionally unlocks the **Admin** view (`/admin`) and admin-only endpoints (`POST /api/trips`, `DELETE /api/trips/:id`, `GET /api/admin/summary`). Non-admins calling admin routes receive `403 Forbidden`.
-4. **Live Seat Capacity (`remainingSeats`):** Each trip stores a `capacity` (default `40`). Trip queries aggregate `Booking` seat sums to compute `bookedSeats` and `remainingSeats` in real time, displaying `Sold Out` when `0` and rejecting over-capacity bookings/edits with `409`.
-5. **Admin Route Summary & KPI View:** Read-only summary table and KPI cards on `/admin` showing total trips, booked seats, overall occupancy %, per-route occupancy, and estimated fare revenue.
-6. **UI & Animation Refresh:** Frosted-glass login card over the route map with the 3-bus convoy animation, sticky glassmorphic navbar with active booking count badge, card rise/hover transitions, and `localStorage`-persisted trip sorting.
+---
+
+## Tech Stack
+
+- **Frontend:** React 19, Vite 6, React Router 7, `qrcode`, custom CSS with `@media print` & View Transitions
+- **Backend:** Node.js (ESM), Express 4, Mongoose 8 (MongoDB Atlas), `zod` validation
+- **Auth & Security:** `jsonwebtoken` (`HttpOnly`, `SameSite=Lax` JWT cookies), `bcryptjs`, `cookie-parser`, `helmet`, `express-rate-limit`
+- **Testing:** Node.js built-in test runner (`node --test`) + `mongodb-memory-server`
+- **Deployment:** Multi-stage `Dockerfile` serving the Vite production bundle from Express on **Render**
+
+---
+
+## What Was Added Beyond Assignment 3
+
+1. **Printable / PDF E-Ticket Modal:** Unique `ticketCode` (`FM-YYYY-XXXXXX`), `GET /api/tickets/:code` verification, QR code rendering, and `@media print` CSS.
+2. **Live Seat-Map / Capacity Meter:** Per-trip occupancy bar (`booked / capacity`), `"Only X left"` warning pills, and `"Sold Out"` state.
+3. **Booking Limit & Cutoff Indicators:** Visual `X / 5` active-trips meter in **My Bookings** and 24-hour departure countdown / lock badge.
+4. **Filter Chips & Comparison Badges:** One-click `busType` and popular route chips, plus automatic `"Cheapest"` and `"Fastest"` badges.
+5. **Admin Occupancy Bars & Sold-Out Counter:** Per-route occupancy bars, Upcoming vs. Departed toggle, and Sold Out KPI card on `/admin`.
+6. **Concurrency Conflict & Sync Toasts:** Atomic MongoDB seat-reservation check (`409 SEAT_CONFLICT`) with inline sync toast and live refresh.
+7. **Recent Activity / Audit Strip:** `AuditLog` collection & `GET /api/audit` feed for booking creates, edits, cancellations, conflicts, and trip deletions.
+8. **Inline Edit-Booking Fare Delta Preview:** Live fare difference preview when editing seat counts in **My Bookings**.
+9. **Cancel Confirmation Modal:** Confirmation dialog before `DELETE /api/bookings/:id`.
+10. **Admin Trip Passenger Manifest Modal:** Click any trip code in `/admin` to inspect booked passengers, seats, and ticket codes.
+
+### Project 25 Additions (Sample Dataset & Planner Features)
+- **Supplied Sample Dataset & Data Parser:** `backend/src/data/sample-dataset.json` + `backend/src/utils/datasetParser.js` (`parseSampleDataset`) with `zod` validation and malformed-row isolation.
+- **Route & Time-Window Search:** Filter trips by `origin`, `destination`, `date`, `timeWindow` (`morning`, `afternoon`, `evening`, `night`), keyword `q`, `busType`, and `sort`.
+- **Fare Notes:** Per-trip `fareNote` field on trips/timetables plus a **Fare Notes & Policy** guide on **Search Trips**.
+- **Saved Trips:** Persistent bookmarking via `SavedTrip` (`GET/POST/DELETE /api/saved-trips`) and a dedicated **Saved Trips** page (`/saved`).
+- **Service Disruption Notices:** `Disruption` model (`GET/POST/PATCH/DELETE /api/disruptions`), dismissible **Service Disruption Notices** banner, route-matched card alerts, and admin notice management.
+- **Rich Seed Dataset:** `npm run seed` populates 8 demo users + 20 passenger accounts, 20 trips, 3 disruption notices, and **75 sample bookings**.
 
 ---
 
 ## Screenshots
 
-> Add your captured screenshots to `screenshots/` using the filenames below:
+> Add your captured final project screenshots to `screenshots/` using the filenames below:
 
-| Login & Convoy Animation | Search & Seat Availability |
+| Login & Convoy Animation | Search, Time Filter & Disruption Notices |
 | :---: | :---: |
-| ![Login](screenshots/a3-login.png) | ![Search Results](screenshots/a3-search-results.png) |
+| ![Login](screenshots/login.png) | ![Search and Disruptions](screenshots/search-disruptions.png) |
 
-| My Bookings (`X / 5`) | Admin Dashboard & Summary |
+| Saved Trips & Fare Notes | My Bookings (`X / 5`) & QR E-Ticket |
 | :---: | :---: |
-| ![My Bookings](screenshots/a3-my-bookings.png) | ![Admin Summary](screenshots/a3-admin-summary.png) |
+| ![Saved Trips](screenshots/saved-trips.png) | ![My Bookings and Ticket](screenshots/my-bookings-ticket.png) |
 
-| Empty / Error & Mobile View | Automated Tests Passing |
+| Admin Dashboard, Manifest & Notices | Mobile View (Search & Disruptions) |
 | :---: | :---: |
-| ![States and Mobile](screenshots/a3-states-mobile.png) | ![Tests Pass](screenshots/a3-tests-pass.png) |
-
-| MongoDB Atlas Collections (`users`, `trips`, `bookings`) |
-| :---: |
-| ![MongoDB Atlas](screenshots/a3-mongodb-atlas.png) |
+| ![Admin Dashboard](screenshots/admin-dashboard.png) | ![Mobile View](screenshots/mobile-tests.png) |
 
 ---
 
-## Assigned Idea & Rules
+## Business Rules & Carry-Forward Constraints
 
-**Idea:** Local Bus Schedule Planner (Project 25)
-
-**Carry-Forward & Assignment 3 Rules:**
 - **Authentication required:** Unauthenticated API calls return `401`.
 - **Seat bounds:** `1` to `4` seats per booking (`422` on invalid input).
 - **Active booking cap:** At most `5` active (upcoming) bookings per user (`409` on the 6th).
 - **No duplicate bus booking:** Same user cannot book the same trip twice (`409` + unique compound index `{ userId: 1, tripId: 1 }`).
-- **Departure lock:** Departed trips cannot be booked or edited (`409`), and do not appear in active **My Bookings**.
+- **Departure lock:** Departed trips cannot be booked, edited, or cancelled (`409`), and do not appear in active **My Bookings**.
 - **Ownership check:** Users can only view, edit, or cancel their own bookings (`404` for other users' IDs).
 - **Role-aware access (`user` | `admin`):** Non-admins calling admin endpoints receive `403`.
-- **Live seat capacity:** Each trip tracks `capacity` (default `40`) and computes `remainingSeats` from booked seats; overbooking returns `409`.
+- **Live seat capacity:** Each trip tracks `capacity` and atomic `bookedSeats` to prevent concurrent overbooking (`409`).
 - **Sort persistence:** Trip sort preference (`departure`, `fare`, `duration`) persists in `localStorage`.
-
----
-
-## SQLite (Assignment 2) → MongoDB (Assignment 3) Mapping
-
-| PHP / SQLite Table | MongoDB Collection | Key Fields & Notes |
-| :--- | :--- | :--- |
-| `users` (`id`, `username`, `password_hash`) | `users` | `username` (unique, lowercase), `passwordHash` (`select: false`), `role` (`"user" \| "admin"`) |
-| `trips` (`id`, `code`, `origin`, `destination`, `departure_time`, `fare`, `bus_type`, `duration_mins`) | `trips` | `code` (unique), `origin`, `destination`, `departureAt` (`Date`, indexed), `durationMins`, `fare`, `busType`, `capacity` |
-| `bookings` (`id`, `user_id`, `trip_id`, `passenger_name`, `seats`, `created_at`) | `bookings` | `userId` (ref `User`), `tripId` (ref `Trip`), `passengerName`, `seats` (`1..4`), unique index `{ userId: 1, tripId: 1 }` |
 
 ---
 
@@ -88,9 +97,9 @@ npm install
 cp .env.example .env
 ```
 
-Edit `backend/.env` and set your MongoDB Atlas connection string (`MONGO_URI`) and a strong `JWT_SECRET`.
+Edit `backend/.env` and set your MongoDB Atlas connection string (`MONGO_URI`) and a strong `JWT_SECRET` (see `backend/.env.example` for all supported variables).
 
-Seed the database (7 demo users + 1 admin + 20 relative-date trips: 3 departed, 17 upcoming) and start the API server:
+Seed the database (8 demo users + 20 passenger accounts, 20 relative-date trips, 3 disruption notices, and 75 sample bookings) and start the API server:
 
 ```bash
 npm run seed
@@ -116,19 +125,11 @@ cd backend
 npm test
 ```
 
-Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (`mongodb-memory-server`) and verify all 8 assignment rules:
-
-| # | Test Case | Expected Status |
-| :---: | :--- | :---: |
-| 1 | Unauthenticated `GET /api/trips` and `GET /api/bookings` | `401` |
-| 2 | `POST /api/bookings` with `seats > 4` or empty `passengerName` | `422` |
-| 3 | Duplicate `POST /api/bookings` for same user + trip | `409` |
-| 4 | 6th distinct upcoming booking for same user | `409` |
-| 5 | Booking or `PUT` on a departed trip | `409` |
-| 6 | User B attempting `PUT` or `DELETE` on User A's booking | `404` |
-| 7 | Standard `user` calling `POST /api/trips` or `GET /api/admin/summary` (`200`/`201` for `admin`) | `403` |
-| 8 | Booking more seats than `remainingSeats` | `409` |
-
+The test suite runs against an in-memory MongoDB instance (`mongodb-memory-server`) and verifies **22 tests across 4 suites** (`tests/api.test.js`, `tests/ticketing.test.js`, and `tests/plannerFeatures.test.js`):
+- Security headers (`helmet`) & auth rate limiting (`429` + `Retry-After`)
+- All 8 Assignment 3 booking/auth/RBAC/concurrency rules
+- Ticket code generation, verification, backfill, and double-cancel race safety
+- Sample dataset parsing, `timeWindow` & `q` search, `fareNote`, **Saved Trips** persistence, **Disruption** RBAC/CRUD, and 75-booking seeding
 
 ---
 
@@ -137,12 +138,8 @@ Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (
 | Username | Password | Role |
 | :--- | :--- | :--- |
 | `test` | `test123` | `user` |
-| `bob` | `bob123` | `user` |
-| `carol` | `carol123` | `user` |
-| `dave` | `dave123` | `user` |
-| `erin` | `erin123` | `user` |
-| `frank` | `frank123` | `user` |
-| `grace` | `grace123` | `user` |
+| `bob`, `carol`, `dave`, `erin`, `frank`, `grace` | `<name>123` | `user` |
+| `passenger1` – `passenger20` | `pass1234` | `user` (seeded with 75 sample bookings) |
 | `admin` | `admin123` | `admin` |
 
 ---
@@ -156,7 +153,17 @@ Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (
 | `POST /api/auth/logout` | Public | `200` | Clear auth cookie |
 | `GET /api/auth/me` | Auth | `200`, `401` | Return current authenticated user |
 | `GET /api/trips` | Auth | `200`, `401`, `422` | Search/sort upcoming trips (`origin`, `destination`, `date`, `timeWindow`, `q`, `busType`, `sort`) with `remainingSeats` and `fareNote` |
-| `GET /api/trips/meta/cities` | Auth | `200`, `401` | Distinct origin/destination cities |
+| `GET /api/trips/meta/cities` | Auth | `200`, `401` | Distinct origin/destination cities and popular routes |
+| `POST /api/trips` | Admin | `201`, `401`, `403`, `409`, `422` | Create a new trip |
+| `DELETE /api/trips/:id` | Admin | `200`, `401`, `403`, `404` | Delete a trip and its bookings/saved entries |
+| `GET /api/trips/:id/manifest` | Admin | `200`, `400`, `401`, `403`, `404` | List passengers, seat counts, and ticket codes for a trip |
+| `GET /api/admin/summary` | Admin | `200`, `401`, `403` | Route occupancy % & estimated revenue table |
+| `GET /api/audit` | Admin | `200`, `401`, `403` | Read the 15 latest booking events, trip deletions, and conflicts |
+| `GET /api/bookings` | Auth | `200`, `401` | List current user's active bookings |
+| `POST /api/bookings` | Auth | `201`, `401`, `404`, `409`, `422` | Book `1..4` seats on an upcoming trip |
+| `PUT /api/bookings/:id` | Auth | `200`, `401`, `404`, `409`, `422` | Update passenger name or seats |
+| `DELETE /api/bookings/:id` | Auth | `200`, `401`, `404`, `409` | Cancel own booking (locked after departure) |
+| `GET /api/tickets/:code` | Auth | `200`, `401`, `404`, `422` | Verify a ticket code (owner or admin) |
 | `GET /api/saved-trips` | Auth | `200`, `401` | List current user's bookmarked/saved trips |
 | `POST /api/saved-trips/:tripId` | Auth | `201`, `401`, `404` | Save/bookmark a trip |
 | `DELETE /api/saved-trips/:tripId` | Auth | `200`, `401` | Remove a trip from saved trips |
@@ -164,17 +171,6 @@ Tests in `backend/tests/api.test.js` run against an in-memory MongoDB instance (
 | `POST /api/disruptions` | Admin | `201`, `401`, `403`, `422` | Publish a service disruption notice |
 | `PATCH /api/disruptions/:id` | Admin | `200`, `401`, `403`, `404`, `422` | Resolve, reopen, or update a disruption notice |
 | `DELETE /api/disruptions/:id` | Admin | `200`, `401`, `403`, `404` | Delete a disruption notice |
-| `POST /api/trips` | Admin | `201`, `401`, `403`, `409`, `422` | Create a new trip |
-| `DELETE /api/trips/:id` | Admin | `200`, `401`, `403`, `404` | Delete a trip and its bookings |
-| `GET /api/admin/summary` | Admin | `200`, `401`, `403` | Route occupancy % & estimated revenue table |
-| `GET /api/trips/:id/manifest` | Admin | `200`, `400`, `401`, `403`, `404` | List passengers, seat counts, and available ticket codes for a trip |
-| `GET /api/audit` | Admin | `200`, `401`, `403` | Read the 15 latest booking events, trip deletions, and conflicts |
-| `GET /api/bookings` | Auth | `200`, `401` | List current user's active bookings |
-| `POST /api/bookings` | Auth | `201`, `401`, `404`, `409`, `422` | Book `1..4` seats on an upcoming trip |
-| `PUT /api/bookings/:id` | Auth | `200`, `401`, `404`, `409`, `422` | Update passenger name or seats |
-| `DELETE /api/bookings/:id` | Auth | `200`, `401`, `404` | Cancel own booking |
-
-The API returns `429` with `Retry-After` after 240 requests per minute from an IP. Sign-in and registration have separate 15-minute limits of 30 failed sign-ins and 10 registration attempts. The limits are tracked per running server process.
 
 ---
 
@@ -185,6 +181,8 @@ The API returns `429` with `Retry-After` after 240 requests per minute from an I
 - **HTTP:** RESTful endpoints with semantic methods (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`), explicit status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `422`, `429`), `HttpOnly` JWT cookies, `helmet` security headers, and `RateLimit` / `Retry-After` headers.
 - **Persistence:** MongoDB + Mongoose models (`User`, `Trip`, `Booking`, `SavedTrip`, `Disruption`, `AuditLog`) persist accounts, schedules, seat reservations, bookmarked trips, and disruption notices; `localStorage` persists the user's preferred trip sort order across sessions.
 - **Asynchronous UI:** React pages (`SearchPage`, `SavedTripsPage`, `TimetablePage`, `MyBookingsPage`, `AdminPage`) use `fetch` (`apiRequest`), loading/error states, optimistic/async save toggles, and a request-sequence guard (`latestTripRequest`) to prevent stale search responses from overwriting newer filters.
+
+---
 
 ## Limitations & Known Constraints
 
@@ -198,22 +196,22 @@ The API returns `429` with `Retry-After` after 240 requests per minute from an I
 
 ## Deployment (Render)
 
-> **Live URL:** `http://local-bus-schedule-planner.onrender.com` 
+- **Live URL:** https://local-bus-schedule-planner.onrender.com/
 
-The root [Dockerfile](Dockerfile) builds the React (`frontend/`) bundle and serves it from the Express (`backend/`) server as a **single Render Web Service** (same-origin `HttpOnly` cookies, no separate frontend rewrite rules needed):
+The root [Dockerfile](Dockerfile) builds the React (`frontend/`) bundle and copies it into `backend/public/` so Express serves both the API (`/api/*`) and the SPA from a **single Render Web Service** (same-origin `HttpOnly` cookies, no separate frontend rewrite rules needed).
 
+### Render Environment Variables
+Set these in the Render dashboard (matching `backend/.env.example`):
+- `NODE_ENV=production`
+- `RENDER=true`
+- `MONGO_URI=<your MongoDB Atlas connection string>`
+- `JWT_SECRET=<strong random secret>`
+- `CLIENT_ORIGIN=https://local-bus-schedule-planner.onrender.com`
+
+---
 
 ## Visual Assets & AI Disclosure
 
-- Reused visual assets (`bus.png`, `map.jpeg`, `location.png`, `location_prem.png`) are stored in `frontend/public/img/` from the earlier assignment assets.
-- AI coding assistance was used to scaffold and verify the MERN implementation; all business rules, schemas, and API tests were reviewed and verified locally.
-- AI coding assistance was also used for the search filters, admin dashboard, audit feed, API hardening, and page transitions.
-
-## Ticketing and passenger flow (Hamza)
-
-- Each booking gets a unique `ticketCode` (`FM-YYYY-XXXXXX`). Older bookings get one when first listed.
-- `GET /api/tickets/:code` (owner or admin): `200`, `401`, `404`, `422`.
-- My Bookings: printable e-ticket with QR code, `X / 5` meter, fare difference preview, cancel confirmation.
-- Departure countdown in the last 24 hours; booking, editing and cancelling lock at departure.
-- Tests: `backend/tests/ticketing.test.js`.
-- QR codes are generated with the `qrcode` npm package (MIT). Built with AI assistance.
+- Reused visual assets (`bus.png`, `map.jpeg`, `location.png`, `location_prem.png`) are stored in `frontend/public/img/`.
+- QR codes are generated with the `qrcode` npm package (MIT).
+- AI coding assistance was used to scaffold and verify components, filters, ticketing, and test suites; all business rules, schemas, and API tests were reviewed and verified locally.
