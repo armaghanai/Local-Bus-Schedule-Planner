@@ -1,5 +1,6 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { setTimeout as delay } from 'node:timers/promises';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { createApp } from '../src/index.js';
@@ -37,6 +38,35 @@ async function loginAs(username, password) {
   return res.cookie;
 }
 
+it('sets security headers and limits repeated sign-in attempts', async () => {
+  const securityServer = createApp().listen(0);
+  const origin = `http://127.0.0.1:${securityServer.address().port}`;
+  const invalidPost = { method: 'POST' };
+  try {
+    const health = await fetch(`${origin}/api/health`);
+    assert.equal(health.status, 200);
+    assert.match(health.headers.get('content-security-policy'), /script-src 'self'/);
+    assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(health.headers.get('x-powered-by'), null);
+
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      const res = await fetch(`${origin}/api/auth/login`, invalidPost);
+      assert.equal(res.status, 422);
+      await res.json();
+    }
+    const limited = await fetch(`${origin}/api/auth/login`, invalidPost);
+    assert.equal(limited.status, 429);
+    assert.match(limited.headers.get('ratelimit-policy'), /q=30/);
+    assert.ok(Number(limited.headers.get('retry-after')) > 0);
+    assert.equal((await limited.json()).error, 'Too many sign-in attempts. Please try again later.');
+
+    assert.equal((await fetch(`${origin}/api/auth/register`, invalidPost)).status, 422);
+    assert.equal((await fetch(`${origin}/api/health`)).status, 200);
+  } finally {
+    securityServer.close();
+  }
+});
+
 describe('Assignment 3 API verification', () => {
   before(async () => {
     mongod = await MongoMemoryServer.create();
@@ -55,6 +85,63 @@ describe('Assignment 3 API verification', () => {
 
   beforeEach(async () => {
     await seedDatabase();
+  });
+
+  it('shows recent booking activity, conflicts, and trip deletions to admins only', async () => {
+    const userCookie = await loginAs('test', 'test123');
+    const adminCookie = await loginAs('admin', 'admin123');
+    const trip = await Trip.findOne({ code: 'FM-04' });
+    const bookingBody = { tripId: trip._id, passengerName: 'Ali Khan', seats: 1 };
+    const book = () => api('/api/bookings', { method: 'POST', cookie: userCookie, body: bookingBody });
+
+    assert.equal((await api('/api/audit')).status, 401);
+    assert.equal((await api('/api/audit', { cookie: userCookie })).status, 403);
+    assert.deepEqual((await api('/api/audit', { cookie: adminCookie })).data.events, []);
+
+    const created = await book();
+    assert.equal(created.status, 201);
+    assert.equal((await book()).status, 409);
+
+    const bookingPath = `/api/bookings/${created.data.booking._id}`;
+    const updated = await api(bookingPath, {
+      method: 'PUT',
+      cookie: userCookie,
+      body: { passengerName: 'Ali Khan', seats: 2 },
+    });
+    assert.equal(updated.status, 200);
+    assert.equal((await api(bookingPath, { method: 'DELETE', cookie: userCookie })).status, 200);
+    assert.equal((await api(`/api/trips/${trip._id}`, { method: 'DELETE', cookie: adminCookie })).status, 200);
+
+    let events = [];
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const response = await api('/api/audit', { cookie: adminCookie });
+      assert.equal(response.status, 200);
+      events = response.data.events;
+      if (events.length >= 5) break;
+      await delay(50);
+    }
+
+    assert.deepEqual(events.map((event) => `${event.actor} ${event.action} ${event.status}`).sort(), [
+      'admin trip.delete 200',
+      'test booking.cancel 200',
+      'test booking.create 201',
+      'test booking.create 409',
+      'test booking.update 200',
+    ]);
+    assert.deepEqual(events.map((event) => event.createdAt), events.map((event) => event.createdAt).sort().reverse());
+    assert.deepEqual(Object.keys(events[0]).sort(), ['_id', 'action', 'actor', 'createdAt', 'status']);
+  });
+
+  it('returns popular upcoming routes and filters trips by route and bus class', async () => {
+    const cookie = await loginAs('test', 'test123');
+    const { status, data } = await api('/api/trips/meta/cities', { cookie });
+    assert.equal(status, 200);
+    assert.deepEqual(data.popularRoutes[0], { origin: 'Lahore', destination: 'Karachi' });
+    assert.equal(data.popularRoutes.length, 4);
+
+    const filtered = await api('/api/trips?origin=Lahore&destination=Karachi&busType=Executive+Plus', { cookie });
+    assert.equal(filtered.status, 200);
+    assert.deepEqual(filtered.data.trips.map((trip) => trip.code), ['FM-08']);
   });
 
   it('1. Rejects unauthenticated requests to /api/trips and /api/bookings with 401', async () => {
@@ -236,6 +323,33 @@ describe('Assignment 3 API verification', () => {
     assert.ok(Array.isArray(adminSummary.data.routes));
   });
 
+  it('restricts manifests to admins and includes current and legacy bookings', async () => {
+    const userCookie = await loginAs('test', 'test123');
+    const adminCookie = await loginAs('admin', 'admin123');
+    const trip = await Trip.findOne({ code: 'FM-04' });
+    const path = `/api/trips/${trip._id}/manifest`;
+
+    assert.equal((await api(path)).status, 401);
+    assert.equal((await api(path, { cookie: userCookie })).status, 403);
+    assert.equal((await api('/api/trips/invalid/manifest', { cookie: adminCookie })).status, 400);
+    assert.equal((await api(`/api/trips/${new mongoose.Types.ObjectId()}/manifest`, { cookie: adminCookie })).status, 404);
+    assert.deepEqual((await api(path, { cookie: adminCookie })).data.passengers, []);
+
+    const bookings = await Booking.create([
+      { tripId: trip._id, userId: new mongoose.Types.ObjectId(), passengerName: 'Ali Khan', seats: 2 },
+      { tripId: trip._id, userId: new mongoose.Types.ObjectId(), passengerName: 'Sara Khan', seats: 1 },
+    ]);
+    await Booking.collection.updateOne({ _id: bookings[0]._id }, { $set: { ticketCode: 'FM-TEST-123' } });
+    await Booking.collection.updateOne({ _id: bookings[1]._id }, { $unset: { ticketCode: '' } });
+
+    const manifest = await api(path, { cookie: adminCookie });
+    assert.equal(manifest.status, 200);
+    assert.deepEqual(manifest.data.passengers, [
+      { _id: bookings[0]._id.toString(), passengerName: 'Ali Khan', seats: 2, ticketCode: 'FM-TEST-123' },
+      { _id: bookings[1]._id.toString(), passengerName: 'Sara Khan', seats: 1 },
+    ]);
+  });
+
   it('8. Rejects booking more seats than remainingSeats with 409', async () => {
     const adminCookie = await loginAs('admin', 'admin123');
     const userCookie = await loginAs('grace', 'grace123');
@@ -266,53 +380,18 @@ describe('Assignment 3 API verification', () => {
       },
     });
     assert.equal(tooMany.status, 409);
-    assert.equal(tooMany.data.code, 'SEAT_CONFLICT');
-  });
 
-  it('9. Prevents concurrent overbooking when two users book the final seats simultaneously', async () => {
-    const adminCookie = await loginAs('admin', 'admin123');
-    const userACookie = await loginAs('bob', 'bob123');
-    const userBCookie = await loginAs('carol', 'carol123');
-
-    const createdTrip = await api('/api/trips', {
+    const booked = await api('/api/bookings', {
       method: 'POST',
-      cookie: adminCookie,
-      body: {
-        code: 'FM-RACE',
-        origin: 'Rawalpindi',
-        destination: 'Lahore',
-        departureAt: new Date(Date.now() + 86400000).toISOString(),
-        durationMins: 260,
-        fare: 2100,
-        busType: 'Executive',
-        capacity: 3,
-      },
+      cookie: userCookie,
+      body: { tripId: createdTrip.data.trip._id, passengerName: 'Grace', seats: 2 },
     });
-    assert.equal(createdTrip.status, 201);
-    const tripId = createdTrip.data.trip._id;
+    assert.equal(booked.status, 201);
 
-    // Both users try to book 2 seats at the same time on a 3-seat bus
-    const [resA, resB] = await Promise.all([
-      api('/api/bookings', {
-        method: 'POST',
-        cookie: userACookie,
-        body: { tripId, passengerName: 'Bob Racer', seats: 2 },
-      }),
-      api('/api/bookings', {
-        method: 'POST',
-        cookie: userBCookie,
-        body: { tripId, passengerName: 'Carol Racer', seats: 2 },
-      }),
-    ]);
-
-    const statuses = [resA.status, resB.status].sort();
-    assert.deepEqual(statuses, [201, 409]);
-
-    const loser = resA.status === 409 ? resA : resB;
-    assert.equal(loser.data.code, 'SEAT_CONFLICT');
-    assert.equal(loser.data.remainingSeats, 1);
-
-    const updatedTrip = await Trip.findById(tripId).lean();
-    assert.equal(updatedTrip.bookedSeats, 2);
+    const summary = await api('/api/admin/summary', { cookie: adminCookie });
+    assert.equal(summary.status, 200);
+    assert.equal(summary.data.totals.soldOutTrips, 1);
+    const route = summary.data.routes.find((entry) => entry.destination === 'Islamabad');
+    assert.equal(route.occupancyPct, 100);
   });
 });

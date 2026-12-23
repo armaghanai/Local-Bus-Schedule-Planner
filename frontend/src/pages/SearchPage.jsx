@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import TripCard from '../components/TripCard.jsx';
 
 const SORT_STORAGE_KEY = 'bus_planner_sort';
+const BUS_TYPES = ['Standard', 'Executive', 'Executive Plus'];
 
 export default function SearchPage() {
   const { refreshBookingCount } = useAuth();
 
   const [cities, setCities] = useState([]);
+  const [popularRoutes, setPopularRoutes] = useState([]);
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
   const [date, setDate] = useState('');
@@ -27,11 +29,15 @@ export default function SearchPage() {
 
   useEffect(() => {
     apiRequest('/api/trips/meta/cities')
-      .then((data) => setCities(data.cities || []))
+      .then((data) => {
+        setCities(data.cities || []);
+        setPopularRoutes(data.popularRoutes || []);
+      })
       .catch(() => setCities([]));
   }, []);
 
   const loadTrips = useCallback(async () => {
+    const requestId = ++latestTripRequest.current;
     setLoading(true);
     setError('');
     try {
@@ -43,17 +49,23 @@ export default function SearchPage() {
       if (sort) params.set('sort', sort);
 
       const data = await apiRequest(`/api/trips?${params.toString()}`);
-      setTrips(data.trips || []);
+      if (requestId === latestTripRequest.current) setTrips(data.trips || []);
     } catch (err) {
-      setError(err.message || 'Failed to load trips.');
+      if (requestId === latestTripRequest.current) {
+        setTrips([]);
+        setError(err.message || 'Failed to load trips.');
+      }
     } finally {
-      setLoading(false);
+      if (requestId === latestTripRequest.current) setLoading(false);
     }
   }, [origin, destination, date, busType, sort]);
 
   useEffect(() => {
     loadTrips();
-  }, [loadTrips]);
+    return () => {
+      latestTripRequest.current += 1;
+    };
+  }, [loadTrips, refreshCount]);
 
   const handleBook = async (payload, trip) => {
     setFeedback('');
@@ -87,6 +99,9 @@ export default function SearchPage() {
     setDate('');
     setBusType('');
   };
+
+  const cheapestFare = trips.reduce((lowest, trip) => Math.min(lowest, trip.fare), Infinity);
+  const fastestDuration = trips.reduce((lowest, trip) => Math.min(lowest, trip.durationMins), Infinity);
 
   return (
     <div className="page-container">
@@ -147,9 +162,7 @@ export default function SearchPage() {
             <label htmlFor="busType">Bus Class</label>
             <select id="busType" value={busType} onChange={(e) => setBusType(e.target.value)}>
               <option value="">All classes</option>
-              <option value="Standard">Standard</option>
-              <option value="Executive">Executive</option>
-              <option value="Executive Plus">Executive Plus</option>
+              {BUS_TYPES.map((type) => <option key={type}>{type}</option>)}
             </select>
           </div>
 
@@ -168,6 +181,42 @@ export default function SearchPage() {
             </button>
           </div>
         </div>
+        <div className="quick-filters" role="group" aria-label="Bus class shortcuts">
+          <span>Bus class</span>
+          {BUS_TYPES.map((type) => (
+            <button
+              key={type}
+              type="button"
+              className="filter-chip"
+              aria-pressed={busType === type}
+              onClick={() => setBusType(busType === type ? '' : type)}
+            >
+              {type}
+            </button>
+          ))}
+        </div>
+        {popularRoutes.length > 0 && (
+          <div className="quick-filters" role="group" aria-label="Popular routes">
+            <span>Popular routes</span>
+            {popularRoutes.map(({ origin: from, destination: to }) => {
+              const selected = origin === from && destination === to;
+              return (
+                <button
+                  key={JSON.stringify([from, to])}
+                  type="button"
+                  className="filter-chip"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setOrigin(selected ? '' : from);
+                    setDestination(selected ? '' : to);
+                  }}
+                >
+                  {from} → {to}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {conflictToast && (
@@ -196,17 +245,23 @@ export default function SearchPage() {
         <h2>Upcoming Departures ({trips.length})</h2>
         {loading ? (
           <p style={{ color: 'var(--muted)' }}>Loading available trips...</p>
-        ) : trips.length === 0 ? (
+        ) : !error && (trips.length === 0 ? (
           <div className="alert alert-info">
             No upcoming buses match your filters. Try clearing the date or city selection.
           </div>
         ) : (
           <div className="trips-grid">
             {trips.map((trip) => (
-              <TripCard key={trip._id} trip={trip} onBook={handleBook} />
+              <TripCard
+                key={trip._id}
+                trip={trip}
+                onBook={handleBook}
+                cheapest={trip.fare === cheapestFare}
+                fastest={trip.durationMins === fastestDuration}
+              />
             ))}
           </div>
-        )}
+        ))}
       </section>
     </div>
   );

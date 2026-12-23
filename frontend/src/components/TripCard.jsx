@@ -17,7 +17,7 @@ function formatDuration(mins) {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-export default function TripCard({ trip, onBook }) {
+export default function TripCard({ trip, onBook, cheapest, fastest }) {
   const [open, setOpen] = useState(false);
   const [passengerName, setPassengerName] = useState('');
   const [seats, setSeats] = useState(1);
@@ -81,6 +81,8 @@ export default function TripCard({ trip, onBook }) {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <span className="pill pill-class">{trip.busType}</span>
+          {cheapest && <span className="pill pill-cheapest">Cheapest</span>}
+          {fastest && <span className="pill pill-fastest">Fastest</span>}
           <span className={`pill ${seatPillClass}`}>
             {soldOut
               ? 'Sold Out'
