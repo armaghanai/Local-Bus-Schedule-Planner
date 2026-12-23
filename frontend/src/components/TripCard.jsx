@@ -18,36 +18,55 @@ function formatDuration(mins) {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-export default function TripCard({ trip, onBook }) {
+export default function TripCard({ trip, onBook, cheapest, fastest }) {
   const [open, setOpen] = useState(false);
   const [passengerName, setPassengerName] = useState('');
   const [seats, setSeats] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const soldOut = trip.remainingSeats <= 0;
+  const capacity = trip.capacity ?? 40;
+  const booked = trip.bookedSeats ?? Math.max(0, capacity - (trip.remainingSeats ?? capacity));
+  const remaining = trip.remainingSeats ?? Math.max(0, capacity - booked);
+  const occupancyPct = Math.min(100, Math.round((booked / capacity) * 100));
+
+  const soldOut = remaining <= 0;
+  const lowSeats = !soldOut && remaining <= 5;
   const now = useNow();
   const departed = new Date(trip.departureAt) <= now;
   const seatPillClass = soldOut
     ? 'pill-soldout'
-    : trip.remainingSeats <= 5
+    : lowSeats
       ? 'pill-low'
       : 'pill-seats';
+
+  const fillClass = soldOut || occupancyPct >= 90
+    ? 'is-critical'
+    : occupancyPct >= 70 || lowSeats
+      ? 'is-warning'
+      : '';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setSubmitting(true);
     try {
-      await onBook({
-        tripId: trip._id,
-        passengerName: passengerName.trim(),
-        seats: Number(seats),
-      });
+      await onBook(
+        {
+          tripId: trip._id,
+          passengerName: passengerName.trim(),
+          seats: Number(seats),
+        },
+        trip
+      );
       setPassengerName('');
       setSeats(1);
       setOpen(false);
     } catch (err) {
+      if (err.code === 'SEAT_CONFLICT' && typeof err.data?.remainingSeats === 'number') {
+        const nextMax = Math.max(1, err.data.remainingSeats);
+        if (seats > nextMax) setSeats(nextMax);
+      }
       setError(err.message || 'Could not complete booking.');
     } finally {
       setSubmitting(false);
@@ -65,8 +84,14 @@ export default function TripCard({ trip, onBook }) {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <span className="pill pill-class">{trip.busType}</span>
+          {cheapest && <span className="pill pill-cheapest">Cheapest</span>}
+          {fastest && <span className="pill pill-fastest">Fastest</span>}
           <span className={`pill ${seatPillClass}`}>
-            {soldOut ? 'Sold Out' : `${trip.remainingSeats} seats left`}
+            {soldOut
+              ? 'Sold Out'
+              : lowSeats
+                ? `Only ${remaining} left`
+                : `${remaining} seats left`}
           </span>
           <span className="trip-price">Rs. {trip.fare.toLocaleString()}</span>
         </div>
@@ -76,7 +101,18 @@ export default function TripCard({ trip, onBook }) {
         <span>Departs: {formatDateTime(trip.departureAt)}</span>
         <span>Duration: {formatDuration(trip.durationMins)}</span>
         <span>Bus: {trip.busType}</span>
-        <span>Capacity: {trip.capacity}</span>
+      </div>
+
+      <div className="capacity-meter" aria-label={`${booked} of ${capacity} seats booked`}>
+        <div className="capacity-header">
+          <span>
+            Seat Occupancy: <strong>{booked} / {capacity} booked</strong>
+          </span>
+          <span>{occupancyPct}% full</span>
+        </div>
+        <div className="capacity-bar">
+          <div className={`capacity-fill ${fillClass}`} style={{ width: `${occupancyPct}%` }} />
+        </div>
       </div>
       <DepartureBadge departureAt={trip.departureAt} />
 
@@ -108,12 +144,12 @@ export default function TripCard({ trip, onBook }) {
             aria-label="Seats"
           >
             {[1, 2, 3, 4].map((n) => (
-              <option key={n} value={n} disabled={n > trip.remainingSeats}>
+              <option key={n} value={n} disabled={n > remaining}>
                 {n} {n === 1 ? 'seat' : 'seats'}
               </option>
             ))}
           </select>
-          <button type="submit" className="btn btn-primary" disabled={submitting || departed}>
+          <button type="submit" className="btn btn-primary" disabled={submitting || soldOut || departed}>
             {submitting ? 'Booking...' : 'Confirm Booking'}
           </button>
           <button

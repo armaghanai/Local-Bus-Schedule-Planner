@@ -92,6 +92,16 @@ describe('Ticketing', () => {
     assert.ok(await Booking.findById(booking._id));
   });
 
+  it('releases seats only once when a booking is cancelled twice at once', async () => {
+    const cookie = await login('test');
+    const booking = await book(cookie);
+    const cancel = () => api(`/api/bookings/${booking._id}`, { method: 'DELETE', cookie });
+
+    const results = await Promise.all([cancel(), cancel()]);
+    assert.deepEqual(results.map((r) => r.status).sort(), [200, 404]);
+    assert.equal((await Trip.findById(booking.trip._id)).bookedSeats, 0);
+  });
+
   it('backfills a code for a booking made before this feature', async () => {
     const cookie = await login('test');
     const booking = await book(cookie);

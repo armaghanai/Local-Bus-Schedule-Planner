@@ -6,18 +6,6 @@ import { generateTicketCode } from '../utils/ticketCode.js';
 
 export const MAX_ACTIVE_BOOKINGS = 5;
 
-async function getBookedSeatsForTrip(tripId, excludeBookingId = null) {
-  const match = { tripId };
-  if (excludeBookingId) {
-    match._id = { $ne: excludeBookingId };
-  }
-  const [row] = await Booking.aggregate([
-    { $match: match },
-    { $group: { _id: '$tripId', total: { $sum: '$seats' } } },
-  ]);
-  return row?.total || 0;
-}
-
 export async function listMyBookings(req, res, next) {
   try {
     const now = new Date();
@@ -92,23 +80,43 @@ export async function createBooking(req, res, next) {
       );
     }
 
-    const bookedSeats = await getBookedSeatsForTrip(trip._id);
-    const remainingSeats = Math.max(0, (trip.capacity ?? 40) - bookedSeats);
-    if (seats > remainingSeats) {
-      throw new HttpError(
-        409,
-        remainingSeats === 0
-          ? 'This bus is sold out.'
-          : `Only ${remainingSeats} seat(s) remaining on this bus.`
-      );
+    // Atomic conditional update prevents two concurrent requests from overbooking the last seats
+    const reservedTrip = await Trip.findOneAndUpdate(
+      {
+        _id: trip._id,
+        departureAt: { $gt: now },
+        $expr: { $lte: [{ $add: ['$bookedSeats', seats] }, '$capacity'] },
+      },
+      { $inc: { bookedSeats: seats } },
+      { new: true }
+    );
+
+    if (!reservedTrip) {
+      const latest = await Trip.findById(trip._id).lean();
+      const remaining = Math.max(0, (latest?.capacity ?? 40) - (latest?.bookedSeats ?? 0));
+      return res.status(409).json({
+        code: 'SEAT_CONFLICT',
+        remainingSeats: remaining,
+        error:
+          remaining === 0
+            ? 'Seats just filled up — this bus is now sold out.'
+            : `Seats just filled up — only ${remaining} seat(s) remaining on this bus.`,
+      });
     }
 
-    const booking = await Booking.create({
-      userId: req.user.id,
-      tripId: trip._id,
-      passengerName,
-      seats,
-    });
+    let booking;
+    try {
+      booking = await Booking.create({
+        userId: req.user.id,
+        tripId: trip._id,
+        passengerName,
+        seats,
+      });
+    } catch (createErr) {
+      // Roll back the reserved seats if Booking.create fails (e.g. concurrent duplicate)
+      await Trip.findByIdAndUpdate(trip._id, { $inc: { bookedSeats: -seats } });
+      throw createErr;
+    }
 
     return res.status(201).json({
       booking: {
@@ -117,7 +125,7 @@ export async function createBooking(req, res, next) {
         passengerName: booking.passengerName,
         seats: booking.seats,
         createdAt: booking.createdAt,
-        trip,
+        trip: reservedTrip,
       },
     });
   } catch (err) {
@@ -143,14 +151,37 @@ export async function updateBooking(req, res, next) {
       throw new HttpError(409, 'Departed bookings cannot be edited.');
     }
 
-    const otherBooked = await getBookedSeatsForTrip(trip._id, booking._id);
-    const available = Math.max(0, (trip.capacity ?? 40) - otherBooked);
-    if (seats > available) {
-      throw new HttpError(
-        409,
-        available === 0
-          ? 'No seats remaining on this bus.'
-          : `Only ${available} seat(s) available on this bus.`
+    const delta = seats - booking.seats;
+    let updatedTrip = trip;
+
+    if (delta > 0) {
+      updatedTrip = await Trip.findOneAndUpdate(
+        {
+          _id: trip._id,
+          departureAt: { $gt: now },
+          $expr: { $lte: [{ $add: ['$bookedSeats', delta] }, '$capacity'] },
+        },
+        { $inc: { bookedSeats: delta } },
+        { new: true }
+      );
+
+      if (!updatedTrip) {
+        const latest = await Trip.findById(trip._id).lean();
+        const remaining = Math.max(0, (latest?.capacity ?? 40) - (latest?.bookedSeats ?? 0));
+        return res.status(409).json({
+          code: 'SEAT_CONFLICT',
+          remainingSeats: remaining,
+          error:
+            remaining === 0
+              ? 'No extra seats remaining on this bus.'
+              : `Only ${remaining} additional seat(s) available on this bus.`,
+        });
+      }
+    } else if (delta < 0) {
+      updatedTrip = await Trip.findByIdAndUpdate(
+        trip._id,
+        { $inc: { bookedSeats: delta } },
+        { new: true }
       );
     }
 
@@ -165,7 +196,7 @@ export async function updateBooking(req, res, next) {
         passengerName: booking.passengerName,
         seats: booking.seats,
         createdAt: booking.createdAt,
-        trip,
+        trip: updatedTrip,
       },
     });
   } catch (err) {
@@ -185,7 +216,14 @@ export async function deleteBooking(req, res, next) {
       throw new HttpError(409, 'Departed bookings cannot be cancelled.');
     }
 
-    await booking.deleteOne();
+    // Atomic delete: of two simultaneous cancels, only one gets to release the seats
+    const deleted = await Booking.findOneAndDelete({ _id: booking._id });
+    if (!deleted) {
+      throw new HttpError(404, 'Booking not found.');
+    }
+    await Trip.findByIdAndUpdate(deleted.tripId, {
+      $inc: { bookedSeats: -deleted.seats },
+    });
 
     return res.json({ message: 'Booking cancelled.', id: booking._id.toString() });
   } catch (err) {
