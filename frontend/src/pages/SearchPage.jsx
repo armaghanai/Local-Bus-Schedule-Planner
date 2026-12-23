@@ -23,6 +23,8 @@ export default function SearchPage() {
   const [feedback, setFeedback] = useState('');
   const [conflictToast, setConflictToast] = useState(null);
 
+  const latestTripRequest = useRef(0);
+
   useEffect(() => {
     localStorage.setItem(SORT_STORAGE_KEY, sort);
   }, [sort]);
@@ -65,7 +67,7 @@ export default function SearchPage() {
     return () => {
       latestTripRequest.current += 1;
     };
-  }, [loadTrips, refreshCount]);
+  }, [loadTrips]);
 
   const handleBook = async (payload, trip) => {
     setFeedback('');
