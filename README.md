@@ -9,6 +9,8 @@ A client-side inter-city bus schedule planner with trip search, sorting, a live 
 
 **Author:** Armaghan Mahmood Shams
 
+**URL:** https://armaghanai.github.io/Local-Bus-Schedule-Planner/
+
 **Tech:** HTML5, CSS3, Vanilla JavaScript (ES6+),
 
 > Independent student project for educational purposes. It is not affiliated with Faisal Movers. All routes, times and fares are sample data.
