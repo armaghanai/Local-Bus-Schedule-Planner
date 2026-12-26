@@ -4,7 +4,7 @@
 
 A server-backed inter-city bus planner. Log in, search trips, book a bus for a named passenger, edit or cancel your bookings, and browse the full timetable. Assignment 2 adds a PHP back end, a database, a JSON API, sessions and CSRF protection to the Assignment 1 front end.
 
-**url:** https://local-bus-schedule-planner.onrender.com/
+**url:** https://local-bus-schedule-planner-production.up.railway.app/
 
 **Course:** Web Engineering (5th Semester)
 
